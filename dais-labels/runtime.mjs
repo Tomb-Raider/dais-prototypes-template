@@ -10,13 +10,15 @@
  *
  * Два способа поставить метку (таблица строится в spec.mjs, проверка в root-check.json):
  *   attr  компонент сам передаёт лишние атрибуты на свой корневой узел
- *   wrap  не передаёт или кладёт их глубже: тогда вокруг ставится <dais-label>
- *         с display: contents, он не меняет раскладку
+ *   wrap  не передаёт или кладёт их глубже: тогда после отрисовки атрибуты
+ *         ставятся на первый узел, который он нарисовал. Обёрток в разметке нет
+ * У attr после отрисовки проверяется, дошла ли метка, и если нет, тоже ставится
+ * на первый узел. Закладка перед снимком зовёт window.__DAIS_LABELS__.refresh()
  *
  * Файл подключает плагин Vite vite-plugin.mjs виртуальным модулем.
  * Пакет @daisforge/ui в node_modules не правится.
  */
-import { createElement, forwardRef, isValidElement } from 'react';
+import { Component, createElement, forwardRef, isValidElement } from 'react';
 
 const MARK = Symbol.for('dais.label');
 /* Версия меток для закладки «Скопировать для Pixso»: подставляет vite-plugin.mjs */
@@ -24,7 +26,7 @@ const VERSION = '__DAIS_LABELS_VERSION__';
 try { if (typeof window !== 'undefined') { window.__DAIS_LABELS__ = { version: VERSION, format: 1 }; } } catch (e) { /* без окна, например при сборке */ }
 const MAX_TEXT = 120;
 const MAX_ROWS = 20;
-const GENERIC_TEXT = ['title', 'text', 'label', 'subtitle', 'placeholder', 'description'];
+const GENERIC_TEXT = ['title', 'text', 'label', 'subtitle', 'subTitle', 'placeholder', 'description', 'caption'];
 const SKIP_STATICS = { $$typeof: 1, render: 1, type: 1, compare: 1, displayName: 1, defaultProps: 1, propTypes: 1, length: 1, name: 1, prototype: 1, caller: 1, arguments: 1, _payload: 1, _init: 1, contextTypes: 1, childContextTypes: 1 };
 
 /* Таблица пропсов и умолчаний доступна закладке: в метке только отличия от
@@ -68,7 +70,9 @@ function childrenValue(v) {
   return undefined;
 }
 
-/* Списки: крошки, пункты. Берём подписи */
+/* Списки: крошки, пункты. Берём подписи. У пункта с состоянием (шаги Steps:
+   status, content) пункт объектом { text, status, content }, иначе строкой */
+const ITEM_STATE = ['status', 'content', 'description', 'view', 'disabled', 'active', 'selected', 'current'];
 function listValue(v) {
   const arr = Array.isArray(v) ? v : (v && Array.isArray(v.items) ? v.items : null);
   if (!arr || !arr.length) { return undefined; }
@@ -76,8 +80,25 @@ function listValue(v) {
     if (x === null || x === undefined) { return ''; }
     if (typeof x !== 'object') { return short(x); }
     const t = x.title !== undefined ? x.title : (x.label !== undefined ? x.label : (x.text !== undefined ? x.text : (x.name !== undefined ? x.name : x.value)));
-    return typeof t === 'string' || typeof t === 'number' ? short(t) : '';
+    const text = typeof t === 'string' || typeof t === 'number' ? short(t) : '';
+    let item = null;
+    ITEM_STATE.forEach((k) => {
+      const s = x[k];
+      if (typeof s === 'string' || typeof s === 'number' || typeof s === 'boolean') { item = item || { text }; item[k] = typeof s === 'string' ? short(s) : s; }
+    });
+    return item || text;
   });
+}
+
+/* Объект с подписью (badge у DrawerDF.Header): текст и вид */
+function badgeValue(v) {
+  if (!v || typeof v !== 'object' || isValidElement(v)) { return undefined; }
+  const t = v.text !== undefined ? v.text : v.label;
+  if (typeof t !== 'string' && typeof t !== 'number') { return undefined; }
+  const out = { text: short(t) };
+  ['view', 'size'].forEach((k) => { if (typeof v[k] === 'string') { out[k] = v[k]; } });
+  ['pilled', 'transparent'].forEach((k) => { if (v[k] === true) { out[k] = true; } });
+  return out;
 }
 
 /* Применённые фильтры ListOfFilters: группа это название и пункты
@@ -125,6 +146,11 @@ function pick(props, spec) {
   if (!P.children && out.children === undefined) {
     const c = childrenValue(props.children);
     if (c) { out.children = c; }
+  }
+  /* Подпись объектом: badge у заголовка бокового окна */
+  if (out.badge === undefined || out.badge === true) {
+    const bv = badgeValue(props.badge);
+    if (bv) { out.badge = bv; }
   }
   /* Тексты, которых нет в каталоге (бывает у пропсов-объединений): title у PageTitle */
   GENERIC_TEXT.forEach((k) => {
@@ -261,6 +287,92 @@ function isComponent(C) {
   return typeof C === 'function' || (C !== null && typeof C === 'object' && typeof C.$$typeof === 'symbol');
 }
 
+/* ——— метка на первом узле компонента (29.11.2026) ———
+   Раньше компонентам, которые не передают атрибуты на свой узел, ставилась
+   обёртка <dais-label style="display: contents">. Раскладку она не меняла,
+   а стили прототипа меняла: «растянуть прямых детей» (& > *) и :first-child
+   видели обёртку вместо поля, и поля ИНН и КПП в форме сужались. Теперь
+   обёртки в разметке нет: после отрисовки атрибуты ставятся на первый узел
+   страницы, который нарисовал компонент (через портал тоже, так метку
+   получает и открытое боковое окно). Узел ищется по дереву React от самой
+   обёртки, а компонент, который передаёт атрибуты сам, проверяется: дошла ли
+   метка до разметки (у AnalyticalWidget не доходила, и 11 блоков обзора
+   становились заглушками) */
+const live = new Set();
+const OWNER = '__daisLabelOwner';
+
+function fiberOf(inst) { return inst._reactInternals || inst._reactInternalFiber || null; }
+
+/* Первый узел страницы в поддереве волокна: порталы проходим насквозь */
+function firstHost(fiber) {
+  const stack = fiber && fiber.child ? [fiber.child] : [];
+  let guard = 0;
+  while (stack.length && guard++ < 5000) {
+    const f = stack.pop();
+    if (!f) { continue; }
+    if (f.tag === 5 && f.stateNode && f.stateNode.nodeType === 1) { return f.stateNode; }
+    if (f.sibling) { stack.push(f.sibling); }
+    if (f.child) { stack.push(f.child); }
+  }
+  return null;
+}
+
+function depthOf(fiber) { let d = 0; for (let f = fiber; f; f = f.return) { d++; } return d; }
+
+class LabelHost extends Component {
+  componentDidMount() { live.add(this); this.apply(); }
+  componentDidUpdate() { this.apply(); }
+  componentWillUnmount() { live.delete(this); this.clear(); }
+
+  clear() {
+    const n = this.node;
+    if (n && n[OWNER] === this) {
+      try { n.removeAttribute('data-dais'); n.removeAttribute('data-dais-props'); } catch (e) { /* узел уже убран */ }
+      n[OWNER] = null;
+    }
+    this.node = null;
+  }
+
+  apply() {
+    let node = null;
+    try { node = firstHost(fiberOf(this)); } catch (e) { node = null; }
+    if (this.node && this.node !== node) { this.clear(); }
+    if (!node || typeof node.setAttribute !== 'function') { return; }
+    const { name, attrs, wrap } = this.props;
+    /* Компонент сам передал атрибуты: проверяем, что метка в разметке есть */
+    if (!wrap) {
+      const reached = node.getAttribute('data-dais') === name ||
+        (typeof node.querySelector === 'function' && !!node.querySelector('[data-dais="' + name + '"]'));
+      if (reached && node[OWNER] !== this) { return; }
+    }
+    /* Узел уже помечен другим: внутренний компонент важнее внешнего, он и нарисован */
+    const owner = node[OWNER];
+    if (owner && owner !== this && live.has(owner)) {
+      if (owner.depth === undefined) { owner.depth = depthOf(fiberOf(owner)); }
+      if (this.depth === undefined) { this.depth = depthOf(fiberOf(this)); }
+      if (owner.depth > this.depth) { return; }
+    } else if (!owner && node.getAttribute('data-dais') && node.getAttribute('data-dais') !== name) {
+      /* Метку поставил React у компонента, который передаёт атрибуты сам */
+      return;
+    }
+    node[OWNER] = this;
+    this.node = node;
+    if (node.getAttribute('data-dais') !== attrs['data-dais']) { node.setAttribute('data-dais', attrs['data-dais']); }
+    const p = attrs['data-dais-props'];
+    if (p) { if (node.getAttribute('data-dais-props') !== p) { node.setAttribute('data-dais-props', p); } }
+    else if (node.hasAttribute('data-dais-props')) { node.removeAttribute('data-dais-props'); }
+  }
+
+  render() {
+    const { comp, inner, attrs, wrap } = this.props;
+    return createElement(comp, wrap ? inner : Object.assign({}, inner, attrs));
+  }
+}
+
+/* Закладка зовёт перед снимком: метки по последней отрисовке */
+function refresh() { live.forEach((h) => { try { h.apply(); } catch (e) { /* узел убран */ } }); return live.size; }
+try { if (typeof window !== 'undefined' && window.__DAIS_LABELS__) { window.__DAIS_LABELS__.refresh = refresh; window.__DAIS_LABELS__.format = 2; } } catch (e) { /* без окна */ }
+
 export function label(Comp, name, spec) {
   if (!spec || !isComponent(Comp) || Comp[MARK]) { return Comp; }
   const wrap = spec.m === 'wrap';
@@ -270,10 +382,7 @@ export function label(Comp, name, spec) {
     const attrs = { 'data-dais': name };
     if (data) { attrs['data-dais-props'] = data; }
     const inner = ref ? Object.assign({}, props, { ref }) : props;
-    if (wrap) {
-      return createElement('dais-label', Object.assign(attrs, { style: { display: 'contents' } }), createElement(Comp, inner));
-    }
-    return createElement(Comp, Object.assign({}, inner, attrs));
+    return createElement(LabelHost, { comp: Comp, inner, attrs, wrap, name });
   });
   Object.getOwnPropertyNames(Comp).forEach((k) => {
     if (SKIP_STATICS[k]) { return; }

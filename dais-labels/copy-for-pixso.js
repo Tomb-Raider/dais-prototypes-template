@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var TOOL = 'Скопировать для Pixso 29.11.2026';
+  var TOOL = 'Скопировать для Pixso 29.11.2026, окна и слоты атомов';
   var FORMAT = 'screen-builder/1';
   var PANEL_ID = 'dais-pixso-panel';
 
@@ -26,7 +26,12 @@
   var LAYOUT = { PageLayout: 1, Layout: 1, Container: 1, Box: 1, ViewContainer: 1, Flow: 1, Grid: 1, Row: 1, Col: 1 };
   /* Группы: дети с метками становятся children */
   var GROUPS = { ChipGroup: 1, ButtonGroup: 1, SegmentGroup: 1, AvatarGroup: 1, TextFieldGroup: 1, RadioGroup: 1, FormRadioGroup: 1, FormSegmentGroup: 1 };
-  var TEXT_KEYS = { label: 1, placeholder: 1, description: 1, title: 1, subtitle: 1, helperText: 1, hintText: 1, leftHelper: 1, rightHelper: 1, caption: 1, optionalText: 1, textBefore: 1, textAfter: 1, titleCaption: 1 };
+  var TEXT_KEYS = { label: 1, placeholder: 1, description: 1, title: 1, subtitle: 1, subTitle: 1, helperText: 1, hintText: 1, leftHelper: 1, rightHelper: 1, caption: 1, optionalText: 1, textBefore: 1, textAfter: 1, titleCaption: 1 };
+  /* Окна поверх страницы: рисуются порталом вне PageLayout (29.11.2026) */
+  var WINDOWS = /^(DrawerDF|ModalDF|ModalDFConfirmation|Drawer|Modal)$/;
+  var WINDOW_PART = /^(DrawerDF|ModalDF|ModalDFConfirmation|Drawer|Modal)\.?(Header|Content|Main|Footer)$/;
+  /* Слоты атомов, содержимое которых снимаем блоками: аватар и бейдж в ячейке */
+  var ATOM_CONTENT_SLOTS = ['contentLeft', 'contentRight', 'contentBefore', 'contentAfter'];
   var INPUTS = /^(TextField|TextFieldSearch|TextArea|NumberInput|NumberFormat|NumberFormatAmount|Mask|Select|Combobox|Autocomplete|AutocompleteSearch|DatePicker|DatePickerRange|DateTimePicker|TimePicker|Form(TextField|TextArea|Mask|NumberFormat|Select|Combobox|Autocomplete|DatePicker|DatePickerRange))$/;
 
   /* Текст из разметки берём только там, где он и есть подпись компонента */
@@ -124,7 +129,8 @@
     Object.keys(p).forEach(function (k) {
       var v = p[k];
       if (k === 'text') { b.text = String(v); return; }
-      if (TEXT_KEYS[k]) { if (typeof v === 'string') { texts[k] = v; } else if (v === true) { b.props[k] = true; } return; }
+      if (TEXT_KEYS[k]) { if (typeof v === 'string') { texts[k === 'subTitle' ? 'subtitle' : k] = v; } else if (v === true) { b.props[k] = true; } return; }
+      if (k === 'badge' && v && typeof v === 'object' && !Array.isArray(v)) { b.badge = v; return; }
       if (k === 'children') { if (iconName(v)) { icons.icon = iconName(v); } return; }
       if (k === 'contentLeft' || k === 'contentRight') {
         if (iconName(v)) { icons[k === 'contentLeft' ? 'left' : 'right'] = iconName(v); } else { b.props[k] = v; }
@@ -194,6 +200,7 @@
     var h = el.querySelector('h1, h2, h3, [role="heading"]');
     b.title = p.title || (h ? anyText(h) : '');
     if (p.subtitle) { b.subtitle = p.subtitle; }
+    if (p.showBackButton === true) { b.back = true; }
     var right = [];
     nearestLabels(el).forEach(function (c) { right = right.concat(rightParts(c)); });
     if (right.length) { b.right = right; }
@@ -272,8 +279,10 @@
     return out.filter(function (x, i) { return out.indexOf(x) === i; });
   }
 
-  function slotsOf(el, p) {
-    var names = Object.keys(p).filter(function (k) { return p[k] === true && !ATOM_SLOTS[k]; });
+  /* atom: слоты атома (contentLeft, contentRight), в которых не иконка, а
+     компонент (аватар, бейдж, текст): их содержимое тоже блоками */
+  function slotsOf(el, p, atom) {
+    var names = Object.keys(p).filter(function (k) { return p[k] === true && (atom ? ATOM_CONTENT_SLOTS.indexOf(k) !== -1 : !ATOM_SLOTS[k]); });
     if (!names.length) { return null; }
     var owner = ownerFiber(el, names);
     if (!owner) { return null; }
@@ -314,10 +323,132 @@
     return b;
   }
 
+  /* ——— окна поверх страницы (29.11.2026) ———
+     DrawerDF и ModalDF рисуются порталом в конце страницы, вне PageLayout.
+     Блок окна: заголовок частью Header (тексты, бейдж), содержимое и подвал
+     блоками в slots.header, slots.main, slots.footer, размер и место окна */
+  function flatBlocks(list) {
+    var out = [];
+    list.forEach(function (b) {
+      if (b && b.type === 'stack' && b.direction === 'column') { out = out.concat(b.children || []); } else if (b) { out.push(b); }
+    });
+    return out;
+  }
+
+  /* Содержимое части окна: всё внутри, кроме вложенных частей окна */
+  function partContent(el) {
+    var list = kids(el);
+    if (!list.length) { return []; }
+    return flatBlocks(containerBlocks(el));
+  }
+
+  function windowParts(el) {
+    var found = { header: null, main: null, footer: null };
+    (function walk(n) {
+      nearestLabels(n).forEach(function (c) {
+        var m = String(name(c) || '').match(WINDOW_PART);
+        if (!m) { return; }
+        var kind = m[2] === 'Header' ? 'header' : (m[2] === 'Footer' ? 'footer' : (m[2] === 'Main' ? 'wrap' : 'main'));
+        if (kind === 'wrap') { walk(c); return; }
+        if (!found[kind]) { found[kind] = c; }
+      });
+    })(el);
+    return found;
+  }
+
+  function windowBlock(el, n, p) {
+    stats.components++;
+    var b = { type: 'component', name: n, props: {} };
+    Object.keys(p).forEach(function (k) {
+      if (p[k] === true && /^(header|main|footer|overlay)$/.test(k)) { return; }
+      if (/^(opened|isOpen|checked|indeterminate|disabled)$/.test(k)) { return; }
+      b.props[k] = p[k];
+    });
+    fillDefaults(n, b.props);
+    var parts = windowParts(el), slots = {}, boxes = [];
+    if (parts.header) {
+      var hp = propsOf(parts.header);
+      var hb = componentBlock(parts.header, name(parts.header), hp);
+      delete hb.text;
+      if (hp.showBackButton === true) { b.back = true; }
+      slots.header = [hb];
+      boxes.push(box(parts.header));
+    }
+    if (parts.main) { slots.main = partContent(parts.main); boxes.push(box(parts.main)); }
+    if (parts.footer) {
+      /* В подвале кнопки: ряды раскрываются, распорки не нужны */
+      var fl = [];
+      (function grab(list) {
+        list.forEach(function (x) {
+          if (!x) { return; }
+          if (x.type === 'stack') { grab(x.children || []); return; }
+          if (x.type === 'spacer') { return; }
+          fl.push(x);
+        });
+      })(partContent(parts.footer));
+      slots.footer = fl;
+      boxes.push(box(parts.footer));
+    }
+    if (p.showBackButton === true) { b.back = true; }
+    if (Object.keys(slots).length) { b.slots = slots; }
+    /* Место окна: по частям, у корня портала размер всего экрана */
+    var r = null;
+    boxes.filter(Boolean).forEach(function (x) {
+      if (!r) { r = { left: x.left, top: x.top, right: x.right, bottom: x.bottom }; return; }
+      r.left = Math.min(r.left, x.left); r.top = Math.min(r.top, x.top); r.right = Math.max(r.right, x.right); r.bottom = Math.max(r.bottom, x.bottom);
+    });
+    if (r) {
+      var vw = window.innerWidth;
+      var placement = Math.abs(vw - r.right) < 40 ? 'right' : (r.left < 40 ? 'left' : 'center');
+      b.window = { placement: placement, width: round(r.right - r.left), height: round(r.bottom - r.top), viewport: [vw, window.innerHeight] };
+    }
+    return b;
+  }
+
+  /* Открытые окна: метки вне корня страницы, сами окна или их части без окна
+     (старая сборка меток ставила окну пустую обёртку на месте вызова) */
+  function overlays(root) {
+    var out = [], seen = [];
+    var all = document.querySelectorAll('[data-dais]');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (root.contains(el) || el.closest('#' + PANEL_ID)) { continue; }
+      var n = name(el);
+      var isWin = WINDOWS.test(n), isPart = WINDOW_PART.test(n);
+      if (!isWin && !isPart) { continue; }
+      /* Внутри уже взятого окна */
+      if (seen.some(function (s) { return s.contains(el); })) { continue; }
+      if (isWin) {
+        if (!visible(el) && !el.querySelector('[data-dais]')) { continue; }
+        seen.push(el);
+        out.push(windowBlock(el, n, propsOf(el)));
+        continue;
+      }
+      /* Часть без окна: окно это общий предок частей одного окна */
+      var owner = String(n).match(WINDOW_PART)[1];
+      var host = el.parentElement;
+      while (host && host.parentElement && host.parentElement !== document.body && !host.querySelector('[data-dais$="Footer"]')) { host = host.parentElement; }
+      if (!host || seen.some(function (s) { return s === host || s.contains(host); })) { continue; }
+      seen.push(host);
+      out.push(windowBlock(host, owner, {}));
+    }
+    return out;
+  }
+
+  /* Части окон внутри страницы (окно открыто без портала) идут как контейнеры */
+  function windowPartBlocks(el, n, p) {
+    var b = componentBlock(el, n, p);
+    delete b.text;
+    b.children = partContent(el);
+    return [b];
+  }
+
   function convert(el) {
     var n = name(el), p = propsOf(el);
     stats.names[n] = (stats.names[n] || 0) + 1;
     if (LAYOUT[n]) { return containerBlocks(el); }
+    if (WINDOWS.test(n)) { return [windowBlock(el, n, p)]; }
+    if (/(Content|Main|Footer)$/.test(n) && WINDOW_PART.test(n)) { return windowPartBlocks(el, n, p); }
     if (n === 'PageTitle') { stats.components++; return [pageTitleBlock(el, p)]; }
     if (n === 'TableCanvas' || n === 'Table' || n === 'TableSDDS') { stats.tables++; return [tableBlock(el, p)]; }
     stats.components++;
@@ -332,7 +463,29 @@
       Object.keys(sl).forEach(function (k) { delete b.props[k]; });
       delete b.text;
     }
+    /* Слоты атома с компонентом внутри: аватар и бейдж статуса в ячейке. Сам
+       пропс остаётся (contentLeft: true включает место), содержимое в slots */
+    var asl = null;
+    try { asl = slotsOf(el, p, true); } catch (e) { asl = null; }
+    if (asl) {
+      b.slots = b.slots || {};
+      Object.keys(asl).forEach(function (k) { b.slots[k] = asl[k]; });
+      /* Текст слота не текст самого компонента */
+      if (b.text) { var t2 = ownTextWithout(el, asl); if (t2 !== b.text) { if (t2) { b.text = t2; } else { delete b.text; } } }
+    }
     return [b];
+  }
+
+  /* Свой текст без текстов слотов: бейдж и сумма справа в ячейке не подпись ячейки */
+  function ownTextWithout(el, slots) {
+    var t = ownText(el);
+    Object.keys(slots).forEach(function (k) {
+      (slots[k] || []).forEach(function (sb) {
+        var s = sb && (sb.text || (sb.texts && (sb.texts.label || sb.texts.title)));
+        if (s && t.indexOf(s) !== -1) { t = t.replace(s, '').replace(/\s+/g, ' ').trim(); }
+      });
+    });
+    return t;
   }
 
   /* ——— раскладка без меток ——— */
@@ -444,21 +597,27 @@
   }
 
   function capture() {
-    stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, names: {}, unlabeled: [] };
+    stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, windows: 0, names: {}, unlabeled: [] };
+    /* Метки без обёрток ставятся после отрисовки: обновить по последней */
+    try { if (window.__DAIS_LABELS__ && typeof window.__DAIS_LABELS__.refresh === 'function') { window.__DAIS_LABELS__.refresh(); } } catch (e) { /* старая сборка меток */ }
     var root = document.querySelector('[data-dais="PageLayout"], [data-dais="Layout"]') || document.getElementById('root') || document.body;
     var body = tidy(containerBlocks(root));
+    var wins = root === document.body ? [] : overlays(root);
+    stats.windows = wins.length;
     /* Корневая колонка страницы: плагин ставит своё поле и зазор 24, обёртку снимаем */
     if (body.length === 1 && body[0].type === 'stack' && body[0].direction === 'column') { body = body[0].children; }
     var info = window.__DAIS_LABELS__ || {};
     var title = '';
     body.some(function (b) { if (b.type === 'pageTitle' && b.title) { title = b.title; return true; } return false; });
-    return {
+    var out = {
       format: FORMAT,
       screen: { name: title || document.title || 'Экран со страницы', width: 1920, layout: 'finai-page', theme: 'light' },
       source: { from: 'labels', url: location.origin + location.pathname, ds: info.version || 'DAIS без версии меток', captured: new Date().toISOString(), viewport: [window.innerWidth, window.innerHeight], tool: TOOL },
-      body: body,
-      report: { components: stats.components, tables: stats.tables, placeholders: stats.placeholders, stacks: stats.stacks, unlabeled: stats.unlabeled, labels: stats.names }
+      body: body
     };
+    if (wins.length) { out.overlays = wins; }
+    out.report = { components: stats.components, tables: stats.tables, placeholders: stats.placeholders, stacks: stats.stacks, windows: stats.windows, unlabeled: stats.unlabeled, labels: stats.names };
+    return out;
   }
 
   /* ——— окно результата ——— */
@@ -483,6 +642,7 @@
       '<div style="font-weight:600;font-size:16px;line-height:24px;margin-bottom:4px">' + (copied ? 'Скопировано для Pixso' : 'JSON для Pixso готов') + '</div>',
       '<div style="color:rgba(8,8,8,.56)">' + r.components + ' ' + plural(r.components, 'компонент', 'компонента', 'компонентов') +
         (r.tables ? ', ' + r.tables + ' ' + plural(r.tables, 'таблица', 'таблицы', 'таблиц') : '') +
+        (r.windows ? ', ' + r.windows + ' ' + plural(r.windows, 'окно', 'окна', 'окон') : '') +
         (r.placeholders ? ', ' + r.placeholders + ' ' + plural(r.placeholders, 'заглушка', 'заглушки', 'заглушек') : '') +
         ', ' + Math.max(1, Math.round(text.length / 1024)) + ' КБ</div>'
     ];

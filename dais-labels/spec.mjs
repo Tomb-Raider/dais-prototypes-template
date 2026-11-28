@@ -104,6 +104,8 @@ function kindOf(comp, p, defaults) {
   if (parts.every((x) => x === 'number' || /^-?\d+(\.\d+)?$/.test(x))) { return ['n']; }
   if (parts.some((x) => /ReactNode|ReactElement|JSX\.Element|ReactChild/.test(x))) { return ['s']; }
   if (parts.every((x) => x === 'string') && (ENUM_NAMES.test(n) || (defaults && defaults[n] !== undefined))) { return ['e']; }
+  /* Размер и вид своим типом (AnalyticalWidgetSize): в каталоге имя типа, а не значения */
+  if (parts.length === 1 && /^[A-Z][A-Za-z0-9]*(Size|View|Shape|Appearance|Orientation|Placement)$/.test(parts[0]) && ENUM_NAMES.test(n)) { return ['e']; }
   if (parts.every((x) => x === 'string' || x === 'number')) { return TEXT.test(n) ? ['t'] : null; }
   return null;
 }
@@ -157,8 +159,19 @@ export function buildSpec({ daisDir, sddsDir, rootCheckFile }) {
       spec[partName] = specFor(partName, props, pd, rootCheck, null, [own && own.name, own && own.atomicBase, part.name]);
     });
   });
+  /* Заголовки H1-H5 пакет отдаёт, а в каталоге DAIS 1.27 их нет: берут пропсы
+     соседней типографики. Метка нужна, чтобы плагин поставил текст стилем ДС */
+  const typoBase = spec.TextS || spec.BodyS || spec.TextM || null;
+  TYPOGRAPHY_EXTRA.forEach((n) => {
+    if (spec[n] || !typoBase) { return; }
+    const p = Object.assign({}, typoBase.p);
+    delete p.size;
+    spec[n] = Object.assign({}, typoBase, { p });
+  });
   return { spec, skipped, defaultsCount: Object.keys(defaults).length, rootCheckCount: Object.keys(rootCheck).length };
 }
+
+const TYPOGRAPHY_EXTRA = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'DsplL', 'DsplM', 'DsplS', 'BodyL', 'BodyM', 'BodyS', 'BodyXS', 'BodyXXS', 'TextL', 'TextM', 'TextS', 'TextXS'];
 
 /* Имена экспортов точки входа: export { a as Button, … } в собранном файле пакета */
 export function exportNames(file) {
