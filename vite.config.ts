@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectPrototype } from './scripts/prototypes.mjs';
+// Метки DAIS для «Скопировать для Pixso»: см. dais-labels/README.md
+import daisLabels from './dais-labels/vite-plugin.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 // Исходные макеты — материалы агента, не ресурсы приложения.
@@ -44,8 +46,10 @@ export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
   const slug = offline ? selectPrototype(root, process.env.DAIS_PROTOTYPE) : undefined;
   return {
-    plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [])],
+    plugins: [daisLabels(), referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [])],
     base: './',
+    // Имена функций в сборке не сжимаются: по ним метка узнаёт иконку
+    esbuild: { keepNames: true },
     // public/ копируется без обработки: автономный экспорт использует только импорты ресурсов.
     publicDir: offline ? false : 'public',
     build: slug ? { outDir: `dist-html/${slug}`, emptyOutDir: true } : undefined,

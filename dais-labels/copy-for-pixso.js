@@ -1,0 +1,435 @@
+/*
+ * «Скопировать для Pixso»: закладка для страницы на DAIS с метками.
+ *
+ * Обходит открытую страницу, берёт метки data-dais и data-dais-props, раскладку
+ * (флексы в ряды и колонки, зазоры, поля, растяжение) и тексты, и собирает JSON
+ * формата screen-builder/1 для плагина Pixso «Экран из JSON». Результат в буфер
+ * обмена и файлом. Ничего никуда не отправляет.
+ *
+ * Как устроено:
+ *   компонент с меткой      блок component, свойства из метки, тексты и иконки
+ *   PageTitle, TableCanvas  блоки pageTitle и table, как их собирает плагин
+ *   Tabs, ChipGroup …       пункты и дети из вложенных меток
+ *   флекс без метки         stack: направление, зазор, поля, выравнивание
+ *   блок без меток внутри   заглушка с подписью (aria-label, title или текст)
+ *
+ * Закладку собирает make-bookmarklet.mjs. Для проверки без закладки:
+ *   window.daisCaptureForPixso() отдаёт объект, ничего не копируя
+ */
+(function () {
+  'use strict';
+  var TOOL = 'Скопировать для Pixso 28.11.2026';
+  var FORMAT = 'screen-builder/1';
+  var PANEL_ID = 'dais-pixso-panel';
+
+  /* Контейнеры раскладки: становятся рядом или колонкой по своему CSS */
+  var LAYOUT = { PageLayout: 1, Layout: 1, Container: 1, Box: 1, ViewContainer: 1, Flow: 1, Grid: 1, Row: 1, Col: 1 };
+  /* Группы: дети с метками становятся children */
+  var GROUPS = { ChipGroup: 1, ButtonGroup: 1, SegmentGroup: 1, AvatarGroup: 1, TextFieldGroup: 1, RadioGroup: 1, FormRadioGroup: 1, FormSegmentGroup: 1 };
+  var TEXT_KEYS = { label: 1, placeholder: 1, description: 1, title: 1, subtitle: 1, helperText: 1, hintText: 1, leftHelper: 1, rightHelper: 1, caption: 1, optionalText: 1, textBefore: 1, textAfter: 1, titleCaption: 1 };
+  var INPUTS = /^(TextField|TextFieldSearch|TextArea|NumberInput|NumberFormat|NumberFormatAmount|Mask|Select|Combobox|Autocomplete|AutocompleteSearch|DatePicker|DatePickerRange|DateTimePicker|TimePicker|Form(TextField|TextArea|Mask|NumberFormat|Select|Combobox|Autocomplete|DatePicker|DatePickerRange))$/;
+
+  /* Текст из разметки берём только там, где он и есть подпись компонента */
+  var TEXT_FROM_DOM = /^(Button|LinkButton|Link|Chip|Badge|TabItem|IconTabItem|SegmentItem|ListItem|Counter|Price|Indicator|Note|Toast|Cell|CellTextbox|CellTextboxTitle|BodyL|BodyM|BodyS|BodyXS|BodyXXS|TextL|TextM|TextS|TextXS|DsplL|DsplM|DsplS|H1|H2|H3|H4|H5|Typography|TypographyWithAutoTooltip|MassActionsButton|FiltersActionsFiltersButton|FiltersActionsTabItem)$/;
+
+  function css(el) { return window.getComputedStyle(el); }
+  function isLabel(el) { return el.tagName === 'DAIS-LABEL' || css(el).display === 'contents'; }
+  function name(el) { return el.getAttribute && el.getAttribute('data-dais'); }
+  function propsOf(el) { try { return JSON.parse(el.getAttribute('data-dais-props') || '{}'); } catch (e) { return {}; } }
+  function round(n) { return Math.round(n); }
+
+  /* Прямоугольник: у <dais-label> и display: contents своего нет, берём по детям */
+  function box(el) {
+    if (isLabel(el)) {
+      var r = null;
+      for (var i = 0; i < el.children.length; i++) {
+        var b = box(el.children[i]);
+        if (!b || (!b.width && !b.height)) { continue; }
+        if (!r) { r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; } else {
+          r.left = Math.min(r.left, b.left); r.top = Math.min(r.top, b.top); r.right = Math.max(r.right, b.right); r.bottom = Math.max(r.bottom, b.bottom);
+        }
+      }
+      if (!r) { return null; }
+      r.width = r.right - r.left; r.height = r.bottom - r.top;
+      return r;
+    }
+    return el.getBoundingClientRect();
+  }
+
+  function visible(el) {
+    if (!el || el.nodeType !== 1 || el.id === PANEL_ID) { return false; }
+    if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK|META)$/.test(el.tagName)) { return false; }
+    var s = css(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) { return false; }
+    var b = box(el);
+    /* Распорка в ряду бывает нулевой высоты: её тоже берём */
+    return !!b && b.width > 0 && (b.height > 0 || parseFloat(s.flexGrow) > 0);
+  }
+
+  function kids(el) { var out = []; for (var i = 0; i < el.children.length; i++) { if (visible(el.children[i])) { out.push(el.children[i]); } } return out; }
+
+  /* Текст самого компонента, без текстов вложенных компонентов с метками */
+  function ownText(el) {
+    var parts = [];
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { var t = c.nodeValue.replace(/\s+/g, ' ').trim(); if (t) { parts.push(t); } continue; }
+        if (c.nodeType !== 1 || name(c) || !visible(c) || c.getAttribute('aria-hidden') === 'true') { continue; }
+        walk(c);
+      }
+    })(el);
+    return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+
+  function anyText(el) { return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); }
+
+  /* Метки внутри, ближайшие: не заходим внутрь найденных */
+  function nearestLabels(el) {
+    var out = [];
+    (function walk(n) {
+      for (var i = 0; i < n.children.length; i++) {
+        var c = n.children[i];
+        if (!visible(c) && !isLabel(c)) { continue; }
+        if (name(c)) { out.push(c); continue; }
+        walk(c);
+      }
+    })(el);
+    return out;
+  }
+
+  function iconName(v) { return typeof v === 'string' && /^Icon[A-Z0-9]/.test(v) ? v.replace(/^Icon/, '') : null; }
+
+  function parentContentWidth(el) {
+    var p = el.parentElement;
+    while (p && isLabel(p)) { p = p.parentElement; }
+    if (!p) { return 0; }
+    var s = css(p), b = p.getBoundingClientRect();
+    return b.width - (parseFloat(s.paddingLeft) || 0) - (parseFloat(s.paddingRight) || 0);
+  }
+
+  function widthOf(el) {
+    var b = box(el), pw = parentContentWidth(el);
+    if (!b) { return undefined; }
+    if (pw && b.width >= pw - 2) { return 'fill'; }
+    return round(b.width);
+  }
+
+  /* ——— компоненты ——— */
+
+  var stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, names: {}, unlabeled: [] };
+
+  function componentBlock(el, n, p) {
+    var b = { type: 'component', name: n, props: {} };
+    var texts = {}, icons = {};
+    Object.keys(p).forEach(function (k) {
+      var v = p[k];
+      if (k === 'text') { b.text = String(v); return; }
+      if (TEXT_KEYS[k]) { if (typeof v === 'string') { texts[k] = v; } else if (v === true) { b.props[k] = true; } return; }
+      if (k === 'children') { if (iconName(v)) { icons.icon = iconName(v); } return; }
+      if (k === 'contentLeft' || k === 'contentRight') {
+        if (iconName(v)) { icons[k === 'contentLeft' ? 'left' : 'right'] = iconName(v); } else { b.props[k] = v; }
+        return;
+      }
+      if (iconName(v)) { icons[k] = iconName(v); return; }
+      if (Array.isArray(v)) { b[k === 'breadcrumbs' ? 'breadcrumbs' : 'items'] = v; return; }
+      b.props[k] = v;
+    });
+    /* Поле ввода: подсказка и значение из самого поля */
+    if (INPUTS.test(n)) {
+      var input = el.querySelector('input, textarea');
+      if (input) {
+        if (!texts.placeholder && input.getAttribute('placeholder')) { texts.placeholder = input.getAttribute('placeholder'); }
+        if (input.value) { b.props.value = String(input.value).slice(0, 200); }
+      }
+      b.width = widthOf(el);
+    } else if (!b.text && !texts.label && !texts.title && (TEXT_FROM_DOM.test(n) || !el.querySelector('button, input, textarea, select, a, [role="button"]'))) {
+      var t = ownText(el);
+      if (t) { if (n === 'Counter' && b.props.count === undefined) { b.props.count = Number(t.replace(/\D/g, '')) || 0; } else { b.text = t; } }
+    }
+    fillDefaults(n, b.props);
+    if (p.stretch === true || p.stretching === 'filled') { b.width = 'fill'; }
+    if (Object.keys(texts).length) { b.texts = texts; }
+    if (Object.keys(icons).length) { b.icons = icons; }
+    if (b.width === undefined) { delete b.width; }
+    return b;
+  }
+
+  /* Умолчания из таблицы меток. В метке их нет. Дописываем только размер: по нему
+     плагин выбирает набор («Button 40 S»). Остальное пусть остаётся как в компоненте:
+     умолчания кода и макета называются по-разному (Checkbox view accent и Default) */
+  var SET_KEYS = { size: 1 };
+  function fillDefaults(n, props) {
+    var spec = ((window.__DAIS_LABELS__ || {}).spec || {})[n];
+    if (!spec || !spec.p) { return; }
+    Object.keys(SET_KEYS).forEach(function (k) {
+      var d = spec.p[k];
+      if (d && props[k] === undefined && d.length > 1) { props[k] = d[1]; }
+    });
+  }
+
+  function tabsBlock(el, n, p) {
+    var b = componentBlock(el, n, p);
+    delete b.text;
+    b.items = nearestLabels(el).filter(function (x) { return /TabItem$/.test(name(x)); }).map(function (ti) {
+      var tp = propsOf(ti), item = { text: ownText(ti) };
+      if (tp.isActive) { item.active = true; }
+      var c = nearestLabels(ti).filter(function (x) { return name(x) === 'Counter'; })[0];
+      if (c) { var cp = propsOf(c); item.counter = { view: cp.view || 'default', count: cp.count !== undefined ? cp.count : (Number(anyText(c).replace(/\D/g, '')) || 0) }; }
+      var ic = iconName(tp.contentLeft); if (ic) { item.icon = ic; }
+      return item;
+    });
+    return b;
+  }
+
+  function groupBlock(el, n, p) {
+    var b = componentBlock(el, n, p);
+    delete b.text;
+    b.children = nearestLabels(el).map(function (c) { return convert(c); }).reduce(flat, []);
+    return b;
+  }
+
+  function pageTitleBlock(el, p) {
+    var b = { type: 'pageTitle' };
+    if (p.breadcrumbs) { b.breadcrumbs = p.breadcrumbs; }
+    var h = el.querySelector('h1, h2, h3, [role="heading"]');
+    b.title = p.title || (h ? anyText(h) : '');
+    if (p.subtitle) { b.subtitle = p.subtitle; }
+    var right = [];
+    nearestLabels(el).forEach(function (c) { right = right.concat(rightParts(c)); });
+    if (right.length) { b.right = right; }
+    return b;
+  }
+
+  /* Справа в заголовке кнопки, часто в Flow: раскрываем контейнеры */
+  function rightParts(el) {
+    var n = name(el);
+    if (LAYOUT[n]) { return nearestLabels(el).map(rightParts).reduce(flat, []); }
+    if (n === 'Breadcrumbs') { return []; }
+    return convert(el);
+  }
+
+  function tableBlock(el, p) {
+    var cols = p.columns || [], rows = p.rows || [];
+    var features = p.features || [];
+    var b = {
+      type: 'table',
+      props: { size: p.rowSize || 's', selection: features.indexOf('selecting') >= 0 },
+      columns: cols.map(function (c, i) {
+        var col = { title: c.title || c.key || '' };
+        if (c.align) { col.align = c.align; }
+        if (rows[0] && rows[0][i] !== undefined) { col.sample = rows[0][i]; }
+        if (c.width) { col.width = c.width; }
+        if (c.cell && c.cell[0]) {
+          var part = c.cell[0], cp = {};
+          Object.keys(part).forEach(function (k) { if (k !== 'c' && k !== 'text') { cp[k] = part[k]; } });
+          col.cell = { type: 'component', name: part.c, props: cp, text: part.text !== undefined ? String(part.text) : (col.sample || '') };
+          if (c.rowCells) { col.rowProps = c.rowCells; }
+        }
+        return col;
+      }),
+      rows: rows
+    };
+    if (p.rowCount && p.rowCount > rows.length) { b.rowCount = p.rowCount; }
+    if (features.length) { b.features = features; }
+    if (p.view) { b.props.view = p.view; }
+    return b;
+  }
+
+  function convert(el) {
+    var n = name(el), p = propsOf(el);
+    stats.names[n] = (stats.names[n] || 0) + 1;
+    if (LAYOUT[n]) { return containerBlocks(el); }
+    if (n === 'PageTitle') { stats.components++; return [pageTitleBlock(el, p)]; }
+    if (n === 'TableCanvas' || n === 'Table' || n === 'TableSDDS') { stats.tables++; return [tableBlock(el, p)]; }
+    stats.components++;
+    if (/^(Tabs|TableTabs|FiltersActionsTabs|TabsController)$/.test(n)) { return [tabsBlock(el, n, p)]; }
+    if (GROUPS[n]) { return [groupBlock(el, n, p)]; }
+    return [componentBlock(el, n, p)];
+  }
+
+  /* ——— раскладка без меток ——— */
+
+  function flat(a, b) { return a.concat(b); }
+
+  function isFlex(s) { return s.display.indexOf('flex') >= 0 || s.display.indexOf('grid') >= 0; }
+
+  function directionOf(el, s) {
+    if (s.display.indexOf('flex') >= 0) { return s.flexDirection.indexOf('row') === 0 ? 'row' : 'column'; }
+    if (s.display.indexOf('grid') >= 0) { return (s.gridTemplateColumns || '').split(' ').filter(Boolean).length > 1 ? 'row' : 'column'; }
+    return 'column';
+  }
+
+  function gapOf(el, s, row, children) {
+    var g = parseFloat(row ? s.columnGap : s.rowGap);
+    if (g > 0) { return round(g); }
+    /* Зазор задан полями детей: меряем по расстояниям */
+    var d = [];
+    for (var i = 1; i < children.length; i++) {
+      var a = box(children[i - 1]), b = box(children[i]);
+      if (a && b) { d.push(row ? b.left - a.right : b.top - a.bottom); }
+    }
+    d = d.filter(function (x) { return x >= 0; }).sort(function (x, y) { return x - y; });
+    return d.length ? round(d[Math.floor(d.length / 2)]) : 0;
+  }
+
+  function paddingOf(s) {
+    var p = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(function (x) { return round(parseFloat(x) || 0); });
+    if (!p[0] && !p[1] && !p[2] && !p[3]) { return undefined; }
+    if (p[0] === p[1] && p[1] === p[2] && p[2] === p[3]) { return p[0]; }
+    return p;
+  }
+
+  var ALIGN = { center: 'center', 'flex-start': 'start', start: 'start', 'flex-end': 'end', end: 'end' };
+
+  function isSpacer(el) {
+    var s = css(el);
+    if (!(parseFloat(s.flexGrow) > 0)) { return false; }
+    if (el.querySelector('[data-dais]') || anyText(el)) { return false; }
+    return s.backgroundColor === 'rgba(0, 0, 0, 0)' || s.backgroundColor === 'transparent';
+  }
+
+  function hasLook(el, s) {
+    if (anyText(el)) { return true; }
+    if (el.querySelector('img, svg, canvas, video')) { return true; }
+    if (s.backgroundColor && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') { return true; }
+    if (parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderLeftWidth) > 0) { return true; }
+    return !!el.getAttribute('aria-label');
+  }
+
+  function leafBlocks(el) {
+    var s = css(el), b = box(el);
+    if (!b || b.width < 8 || b.height < 8 || !hasLook(el, s)) { return []; }
+    var label = el.getAttribute('aria-label') || el.getAttribute('title') || anyText(el).slice(0, 60) || 'Блок';
+    stats.placeholders++;
+    stats.unlabeled.push(label);
+    var w = widthOf(el);
+    return [{ type: 'placeholder', label: label, reason: 'В прототипе свой блок, не из DAIS', width: w, height: round(b.height) }];
+  }
+
+  /* Содержимое контейнера: ряд или колонка, если детей два и больше */
+  function containerBlocks(el) {
+    var list = kids(el);
+    while (list.length === 1 && !name(list[0]) && !list[0].getAttribute('aria-label')) { el = list[0]; list = kids(el); }
+    if (list.length === 1 && name(list[0])) { return convert(list[0]); }
+    if (!list.length) { return leafBlocks(el); }
+    var s = css(isLabel(el) && el.children[0] ? el.children[0] : el);
+    var row = isFlex(s) && directionOf(el, s) === 'row';
+    var children = [];
+    list.forEach(function (c) {
+      if (row && isSpacer(c)) { children.push({ type: 'spacer' }); return; }
+      children = children.concat(nodeBlocks(c));
+    });
+    if (children.length === 1 && !row) { return children; }
+    stats.stacks++;
+    var st = { type: 'stack', direction: row ? 'row' : 'column', gap: gapOf(el, s, row, list) };
+    var pad = paddingOf(s); if (pad !== undefined) { st.padding = pad; }
+    var al = ALIGN[s.alignItems]; if (al) { st.align = al; }
+    if (s.justifyContent === 'space-between') { st.justify = 'between'; }
+    st.width = widthOf(el);
+    st.children = children;
+    return [st];
+  }
+
+  function nodeBlocks(el) {
+    if (name(el)) { return convert(el); }
+    if (!el.querySelector('[data-dais]')) { return leafBlocks(el); }
+    return containerBlocks(el);
+  }
+
+  /* Пагинация сразу под таблицей становится подвалом таблицы */
+  function tidy(list) {
+    var out = [];
+    list.forEach(function (b) {
+      var prev = out[out.length - 1];
+      if (prev && prev.type === 'table' && !prev.footer && b.type === 'component' && b.name === 'Pagination') { prev.footer = b; return; }
+      if (b.children) { b.children = tidy(b.children); }
+      out.push(b);
+    });
+    return out;
+  }
+
+  function capture() {
+    stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, names: {}, unlabeled: [] };
+    var root = document.querySelector('[data-dais="PageLayout"], [data-dais="Layout"]') || document.getElementById('root') || document.body;
+    var body = tidy(containerBlocks(root));
+    /* Корневая колонка страницы: плагин ставит своё поле и зазор 24, обёртку снимаем */
+    if (body.length === 1 && body[0].type === 'stack' && body[0].direction === 'column') { body = body[0].children; }
+    var info = window.__DAIS_LABELS__ || {};
+    var title = '';
+    body.some(function (b) { if (b.type === 'pageTitle' && b.title) { title = b.title; return true; } return false; });
+    return {
+      format: FORMAT,
+      screen: { name: title || document.title || 'Экран со страницы', width: 1920, layout: 'finai-page', theme: 'light' },
+      source: { from: 'labels', url: location.origin + location.pathname, ds: info.version || 'DAIS без версии меток', captured: new Date().toISOString(), viewport: [window.innerWidth, window.innerHeight], tool: TOOL },
+      body: body,
+      report: { components: stats.components, tables: stats.tables, placeholders: stats.placeholders, stacks: stats.stacks, unlabeled: stats.unlabeled, labels: stats.names }
+    };
+  }
+
+  /* ——— окно результата ——— */
+
+  function plural(n, a, b, c) { var m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : (m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); }
+
+  function download(text, file) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = file;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function panel(result, text, copied) {
+    var old = document.getElementById(PANEL_ID); if (old) { old.remove(); }
+    var r = result.report;
+    var d = document.createElement('div');
+    d.id = PANEL_ID;
+    d.setAttribute('style', 'position:fixed;top:16px;right:16px;z-index:2147483647;width:320px;background:#fff;color:#080808;border-radius:12px;padding:16px;box-shadow:0 4px 24px rgba(8,8,8,.16);font:14px/20px "SB Sans Text",-apple-system,"Segoe UI",Roboto,sans-serif');
+    var lines = [
+      '<div style="font-weight:600;font-size:16px;line-height:24px;margin-bottom:4px">' + (copied ? 'Скопировано для Pixso' : 'JSON для Pixso готов') + '</div>',
+      '<div style="color:rgba(8,8,8,.56)">' + r.components + ' ' + plural(r.components, 'компонент', 'компонента', 'компонентов') +
+        (r.tables ? ', ' + r.tables + ' ' + plural(r.tables, 'таблица', 'таблицы', 'таблиц') : '') +
+        (r.placeholders ? ', ' + r.placeholders + ' ' + plural(r.placeholders, 'заглушка', 'заглушки', 'заглушек') : '') +
+        ', ' + Math.max(1, Math.round(text.length / 1024)) + ' КБ</div>'
+    ];
+    if (r.placeholders) { lines.push('<div style="margin-top:8px;color:rgba(8,8,8,.56)">Без метки: ' + r.unlabeled.slice(0, 4).map(function (x) { return '«' + x.replace(/[<>&]/g, '') + '»'; }).join(', ') + (r.unlabeled.length > 4 ? ' и ещё ' + (r.unlabeled.length - 4) : '') + '</div>'); }
+    if (!r.components && !r.tables) { lines.push('<div style="margin-top:8px">На странице нет меток DAIS. Нужна сборка с изменённой копией библиотеки</div>'); }
+    if (!copied) { lines.push('<textarea readonly style="margin-top:8px;width:100%;height:96px;border:0;border-radius:8px;background:#f2f2f2;padding:8px;font:12px/16px monospace;resize:none"></textarea>'); }
+    lines.push('<div style="display:flex;gap:8px;margin-top:12px">' +
+      (copied ? '' : '<button data-act="copy" style="flex:1;height:40px;border:0;border-radius:8px;background:#1F9EEB;color:#fff;font:inherit;cursor:pointer">Скопировать</button>') +
+      '<button data-act="file" style="flex:1;height:40px;border:0;border-radius:8px;background:#f2f2f2;color:#080808;font:inherit;cursor:pointer">Скачать файл</button>' +
+      '<button data-act="close" style="height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:rgba(8,8,8,.56);font:inherit;cursor:pointer">Закрыть</button></div>');
+    d.innerHTML = lines.join('');
+    var ta = d.querySelector('textarea'); if (ta) { ta.value = text; }
+    d.addEventListener('click', function (e) {
+      var act = e.target && e.target.getAttribute('data-act');
+      if (act === 'close') { d.remove(); }
+      if (act === 'file') { download(text, (result.screen.name || 'экран').replace(/[\\/:*?"<>|]/g, '') + '.json'); }
+      if (act === 'copy') { copy(text).then(function (ok) { if (ok) { panel(result, text, true); } else if (ta) { ta.select(); } }); }
+    });
+    document.body.appendChild(d);
+  }
+
+  function copy(text) {
+    var legacy = function () {
+      try {
+        var t = document.createElement('textarea'); t.value = text; t.setAttribute('style', 'position:fixed;top:-1000px');
+        document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); t.remove(); return ok;
+      } catch (e) { return false; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+
+  function run() {
+    var result = capture();
+    var text = JSON.stringify(result, null, 1);
+    copy(text).then(function (ok) { panel(result, text, ok); });
+    return result;
+  }
+
+  window.daisCaptureForPixso = capture;
+  window.daisCopyForPixso = run;
+  if (!window.__daisNoAutoRun) { run(); }
+})();

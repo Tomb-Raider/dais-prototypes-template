@@ -1,0 +1,1536 @@
+{
+ "made": "2026-11-28",
+ "source": "demo #probe, probe-roots.js",
+ "legend": {
+  "root": "метка на корневом узле",
+  "inner": "атрибуты легли глубже корня",
+  "none": "атрибуты до разметки не дошли",
+  "empty": "компонент ничего не нарисовал",
+  "wrap": "стоит обёртка dais-label"
+ },
+ "components": {
+  "Accordion": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.NguDY.accordion-stretching-filled>"
+  },
+  "AccordionItem": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.AccordionItem-styles__StyledAccordionItem-sc-7c6fa1b4-12.accordion-item>"
+  },
+  "AiAgentInput": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.AiAgentPopupstyled__StyledInputRoot-beoorL>"
+  },
+  "AiAgentPopover": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div>"
+  },
+  "AiAgentPopup": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "Attach": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma-attach-auto>"
+  },
+  "Autocomplete": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "AutocompleteSearch": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Avatar": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.avatar-item>"
+  },
+  "AvatarGroup": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Badge": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "BlockGradientScroll": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.BlockGradientScroll__Container-gktzbZ.blockGradientScroll_container>"
+  },
+  "BlockTitle": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.block-title__container.Box-root>"
+  },
+  "BodyL": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "BodyM": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "BodyS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.QdNy>"
+  },
+  "BodyXS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "BodyXXS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Box": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.Box-root>"
+  },
+  "Breadcrumbs": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Button": {
+   "where": "root",
+   "seen": {
+    "root": 3
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-auto.button-item>"
+  },
+  "ButtonBase": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.ButtonBase-sc-1bed64d5-0.BWYrQ>"
+  },
+  "ButtonGroup": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.button-group-override-styles.button-group-orientation-horizontal>"
+  },
+  "Calendar": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CalendarBase": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CalendarBaseRange": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CalendarDouble": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CalendarDoubleRange": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Card": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CardContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Card-styles__CardContent-sc-d221e7fa-0>"
+  },
+  "CardInnerContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Card-styles__CardInnerContent-sc-d221e7fa-1>"
+  },
+  "Carousel": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "CarouselItem": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.CarouselItem__StyledItem-sc-6bff0f9e-0>"
+  },
+  "Cell": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.cell-stretching-filled.cell-root>"
+  },
+  "CellTextbox": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.CellTextbox-styles__CellTextboxStyled-sc-807e7331-0.cell-textbox>"
+  },
+  "CellTextboxLabel": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.CellTextboxLabel-styles__StyledTextboxLabel-sc-61953808-0>"
+  },
+  "CellTextboxSubtitle": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.CellTextboxSubtitle-styles__StyledTextboxSubtitle-sc-fc8dadf6-0>"
+  },
+  "CellTextboxTitle": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.CellTextboxTitle-styles__StyledTextboxTitle-sc-f5c6613c-0.cell-textbox-title>"
+  },
+  "Checkbox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.Yfuko>"
+  },
+  "Chip": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.chip-item>"
+  },
+  "ChipGroup": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.chip-group-override-styles.chip-group-shape-default>"
+  },
+  "CodeField": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.codefield-caption-align-left>"
+  },
+  "CodeInput": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.codeinput-caption-align-left>"
+  },
+  "Col": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.Col-styles__StyledCol-sc-addb4742-0.plasma-grid-col-item>"
+  },
+  "Collapse": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.ext-container.Box-root>"
+  },
+  "Combobox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Container": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.Containerstyles__StyledContainerWrapper-jmvAxQ.container__wrapper>"
+  },
+  "Counter": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.--plasma-counter-round>"
+  },
+  "DatePicker": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.QlvFa.date-picker-root>"
+  },
+  "DatePickerRange": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.FtYJT.date-picker-root>"
+  },
+  "DateTimePicker": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma_date-time-picker-root>"
+  },
+  "Divider": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma-divider-horizontal.plasma-divider>"
+  },
+  "Drawer": {
+   "where": "inner",
+   "seen": {
+    "empty": 1,
+    "inner": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.Drawer-styles__StyledPopup-sc-b52a230c-1.drawer-right-placement> → <div.Popup-styles__PopupRootContainer-sc-f209901a-3.popup-base-root.draggable-handle--r1l9-> глубина 1"
+  },
+  "DrawerContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.IwCzD>"
+  },
+  "DrawerDF": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Popup-styles__StyledPortal-sc-f209901a-0>"
+  },
+  "DrawerDFContent": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.drawer-content.Box-root>"
+  },
+  "DrawerDFFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.drawer-footer.Box-root>"
+  },
+  "DrawerDFHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.drawer-header.Box-root>"
+  },
+  "DrawerFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "DrawerHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.panel-has-header.panel-right-close-button>"
+  },
+  "Dropdown": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div>"
+  },
+  "Dropzone": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "DsplL": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.tamAS.typography-bold>"
+  },
+  "DsplM": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.ytzCu.typography-bold>"
+  },
+  "DsplS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.typography-bold>"
+  },
+  "EmbedIconButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "EmbeddedButtonBeta": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.EmbeddedButton_module_root__987f9d6d.addFocus_module_focus__a2c7bb4e.EmbeddedButton_View_default__0b24723e>"
+  },
+  "EmptyState": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled__EmptyStateContainer-eMQigS.svvJx>"
+  },
+  "ErrorPage": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledContainer-kwCSxk.Box-root>"
+  },
+  "FiltersActions": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledContainer-bpCcLX.Box-root>"
+  },
+  "FiltersActionsDotsIconButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "FiltersActionsFiltersButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-auto.button-item>"
+  },
+  "FiltersActionsListOfFilters": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.ext-container.Box-root>"
+  },
+  "FiltersActionsTabItem": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.tab-item-animated.Tabs__FiltersActionsTabItem-hbyUqk>"
+  },
+  "FiltersActionsTabs": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.Tabs__FiltersActionsTabs-jpUfjO>"
+  },
+  "Flow": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "FormAutocomplete": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "FormCheckbox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.Yfuko>"
+  },
+  "FormCombobox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "FormDatePicker": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.QlvFa.date-picker-root>"
+  },
+  "FormDatePickerRange": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.FtYJT.date-picker-root>"
+  },
+  "FormMask": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "FormNumberFormat": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "FormRadioGroup": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled__FormRadioGroupStyled-hJUxXM>"
+  },
+  "FormRadiobox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.styled__FormRadioboxStyled-dsjgWa>"
+  },
+  "FormSegmentGroup": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled__SegmentGroupContainer-eccMUc>"
+  },
+  "FormSelect": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.SelectStyled-fryrLv>"
+  },
+  "FormSwitch": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<label.styled-components__Root-sc-f159a965-0.styled__StyledSwitch-zdGaG>"
+  },
+  "FormTextArea": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.TextAreastyled__StyledTextArea-bgtCAQ.TextAreaStyled-khDmlp>"
+  },
+  "FormTextField": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "Grid": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.GQzKo.plasma-grid-default-view>"
+  },
+  "GridDND": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.GridDNDstyled__GridDNDContainer-hMAoUo>"
+  },
+  "IconButton": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "IconButtonDots": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "IconButtonFilter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "IconTabItem": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.tab-item-animated>"
+  },
+  "Image": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Indicator": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "InformationWrapper": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Layout": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.Layoutstyles__LayoutRoot-jicUlu.layout__root>"
+  },
+  "LeftPanel": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__PanelContainer-qTyua.Box-root>"
+  },
+  "LeftPanelToggleButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "LineSkeleton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Link": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<a.styled-components__Root-sc-f159a965-0>"
+  },
+  "LinkButton": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<a.styled-components__Root-sc-f159a965-0>"
+  },
+  "List": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<ul.styled-components__Root-sc-f159a965-0.list-root>"
+  },
+  "ListItem": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<li.ListItem-styles__StyledListItem-sc-55474692-1>"
+  },
+  "ListOfFilters": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.fWInX.ext-container>"
+  },
+  "Mask": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "MassActions": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "MassActionsButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<a.styled-components__Root-sc-f159a965-0.styled__StyledLinkButton-loGGqe.styled__getButtonWithDropdown-hVnIDx>"
+  },
+  "MassActionsCounter": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.Box-root>"
+  },
+  "MassActionsStatic": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled__StaticContainer-hgibOo>"
+  },
+  "Modal": {
+   "where": "inner",
+   "seen": {
+    "empty": 1,
+    "inner": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0> → <div.Popup-styles__PopupRootContainer-sc-f209901a-3.popup-base-root.draggable-handle--r1l7-> глубина 1"
+  },
+  "ModalDF": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Popup-styles__StyledPortal-sc-f209901a-0>"
+  },
+  "ModalDFBackIconButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.karLE.button-stretching-fixed>"
+  },
+  "ModalDFConfirmation": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Popup-styles__StyledPortal-sc-f209901a-0>"
+  },
+  "ModalDFConfirmationFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledMainFooter-kUAIhW.Box-root>"
+  },
+  "ModalDFContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledContent-eaCcyB.Box-root>"
+  },
+  "ModalDFDivider": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma-divider-vertical.plasma-divider>"
+  },
+  "ModalDFDotsIconButton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.karLE.button-stretching-fixed>"
+  },
+  "ModalDFFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledMainFooter-kUAIhW.Box-root>"
+  },
+  "ModalDFHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledHeader-iKMaYf.Box-root>"
+  },
+  "ModalDFLeft": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledLeft-iXmBVT.Box-root>"
+  },
+  "ModalDFMain": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledMain-cJJjQH.Box-root>"
+  },
+  "ModalDFServiceButtons": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.ServiceButtons__StyledServiceButtons-gUAmXT.Box-root>"
+  },
+  "NoRowsFallback": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.no-rows-fallback__ContainerStyled-gSfzMQ>"
+  },
+  "Note": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Notification": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.dais-ui__notification.dais-ui__notification--has-border-color>"
+  },
+  "NumberFormat": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "NumberFormatAmount": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "NumberInput": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Overlay": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Overlay-styles__StyledOverlay-sc-12f0e8e2-0.eZIuX>"
+  },
+  "PageLayout": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.PageLayoutstyled__StyledPageLayout-jWzQyY>"
+  },
+  "PageLoader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.PageLoaderstyled__Root-cEqwHr>"
+  },
+  "PageTitle": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.PageTitlestyled__StyledRoot-ikrcPZ.PageTitle__root.PageTitle__root>"
+  },
+  "Pagination": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.pagination-wrapper.pagination-type-default>"
+  },
+  "Popover": {
+   "where": "none",
+   "seen": {
+    "none": 1,
+    "inner": 1
+   },
+   "detail": "<div.Popover-styles__StyledWrapper-sc-41d90f8d-1.popover-wrapper.popover-target-as-ref>"
+  },
+  "PopoverBeta": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "PopoverDF": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "PopoverDFBody": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledBody-bClOnE.Box-root>"
+  },
+  "PopoverDFFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledFooter-coCrex.Box-root>"
+  },
+  "PopoverDFHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledHeader-fnHJlc.Box-root>"
+  },
+  "Popup": {
+   "where": "inner",
+   "seen": {
+    "empty": 1,
+    "inner": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0> → <div.Popup-styles__PopupRootContainer-sc-f209901a-3.popup-base-root.draggable-handle--r1lb-> глубина 1"
+  },
+  "PopupDF": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "PopupDFBody": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledBody-cHhLzD.Box-root>"
+  },
+  "PopupDFFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledFooter-gXYPti.Box-root>"
+  },
+  "PopupDFHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledHeader-flKQmF.Box-root>"
+  },
+  "Price": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<span.styled-components__Root-sc-f159a965-0>"
+  },
+  "Progress": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "ProgressBarCircular": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "RadioGroup": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div>"
+  },
+  "Radiobox": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 3
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Range": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.tsVAb.range-no-caption-label>"
+  },
+  "Rating": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "RectSkeleton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.RectSkeleton-styles__StyledRectSkeleton-sc-343f032a-0.plasma-skeleton-shimmer-animation>"
+  },
+  "RedDot": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.Box-root>"
+  },
+  "Row": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.Row-styles__StyledRow-sc-e3739c8a-0>"
+  },
+  "SegmentGroup": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.zpYgp>"
+  },
+  "SegmentIconItem": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.segment-item>"
+  },
+  "SegmentItem": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.segment-item.segment-xs-size>"
+  },
+  "Select": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Sheet": {
+   "where": "inner",
+   "seen": {
+    "inner": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0> → <div.Sheet-styles__StyledContentWrapper-sc-bfe79612-0> глубина 1"
+  },
+  "Slider": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Spinner": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.Spinner-sc-d47c168-0>"
+  },
+  "SplitView": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.SplitViewstyled__StyledDiv-bxehaM.SplitView__container>"
+  },
+  "Steps": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Stories": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.Storiesstyled__StyledStories-kJwhjo.df-stories>"
+  },
+  "Switch": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<label.styled-components__Root-sc-f159a965-0.styled__StyledSwitch-zdGaG>"
+  },
+  "TabItem": {
+   "where": "root",
+   "seen": {
+    "root": 3
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.tab-item-animated>"
+  },
+  "Table": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styles__ContainerStyled-iBiWBg.rdg-container-all.rows-view-container-all>"
+  },
+  "TableCanvas": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styles__ContainerStyled-hITQGb.rdg-container-all.rows-view-container-all>"
+  },
+  "TableContract": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.TableOtherView__StyledDiv-gyPIan>"
+  },
+  "TableFilterSelect": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.Box-root>"
+  },
+  "TableFilterSelectList": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<ul.styled__StyledList-jubKNe>"
+  },
+  "TableFilterSelectListItem": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<li.styled__StyledListItem-fDa-dPH>"
+  },
+  "TableFilterSelectSearchTextfield": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "TableFilterSelectTotalListItemContainer": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.styled__StyledTotalListItemContainer-fybiTC.Box-root>"
+  },
+  "TableSDDS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.table__root-element>"
+  },
+  "TableTabs": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.Box-hsdYAF.TableTabsstyled__StyledTabsAndPanelsContainer-czHmqf.rdg__tabs-and-panels-container>"
+  },
+  "Tabs": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "TabsController": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "TextArea": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.TextAreastyled__StyledTextArea-bgtCAQ>"
+  },
+  "TextField": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "TextFieldGroup": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.text-field-group-override-styles.text-field-group-orientation-horizontal>"
+  },
+  "TextFieldSearch": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.label-placement-outer.text-field-group-item>"
+  },
+  "TextL": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "TextM": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.XGGYS>"
+  },
+  "TextS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "TextSkeleton": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TextSkeleton-styles__StyledTextSkeleton-sc-4a6a6ecc-0>"
+  },
+  "TextXS": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.cXKmK>"
+  },
+  "TimePicker": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.sdds-core-time-picker-root>"
+  },
+  "Toast": {
+   "where": "root",
+   "seen": {
+    "root": 2
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Toolbar": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.toolbar-vertical.toolbar-shadow>"
+  },
+  "ToolbarDivider": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma-divider-horizontal.plasma-divider>"
+  },
+  "Tooltip": {
+   "where": "inner",
+   "seen": {
+    "inner": 2
+   },
+   "detail": "<div.Popover-styles__StyledWrapper-sc-41d90f8d-1.popover-wrapper.popover-target-as-ref> → <div.styled-components__Root-sc-f159a965-0.Tooltip__StyledPopover-sc-52780ca0-0.styled-components__Root-sc-f159a965-0> глубина 1"
+  },
+  "TooltipBeta": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "TooltipList": {
+   "where": "inner",
+   "seen": {
+    "inner": 1
+   },
+   "detail": "<div.Popover-styles__StyledWrapper-sc-41d90f8d-1.popover-wrapper.popover-target-as-ref> → <div.styled-components__Root-sc-f159a965-0.Tooltip__StyledPopover-sc-52780ca0-0.styled-components__Root-sc-f159a965-0> глубина 1"
+  },
+  "Tour": {
+   "where": "empty",
+   "seen": {
+    "empty": 1
+   },
+   "detail": ""
+  },
+  "TourWidget": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TourWidgetstyled__StyledContainer-iaKscD.mQEk.TourWidget__vertical>"
+  },
+  "TourWidgetBullet": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<span.TourWidgetstyled__StyledBullet-bZujZy.TourWidget__bullet>"
+  },
+  "TourWidgetBullets": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TourWidgetstyled__StyledBullets-ktWBLd.TourWidget__bullets>"
+  },
+  "TourWidgetContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TourWidgetstyled__StyledContent-iOMmkJ.QlfiR.TourWidget__content>"
+  },
+  "TourWidgetFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TourWidgetstyled__StyledFooter-kkyKfd.TourWidget__footer>"
+  },
+  "TourWidgetHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.TourWidgetstyled__StyledHeader-rNAnz.TourWidget__header>"
+  },
+  "Tree": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Typography": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "TypographyWithAutoTooltip": {
+   "where": "wrap",
+   "seen": {
+    "wrap": 1
+   },
+   "detail": "<div.TypographyWithAutoTooltipstyled__StyleTooltipWrapper-kDTpdJ>"
+  },
+  "ViewContainer": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0>"
+  },
+  "Widget": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Widgetstyled__StyledContainer-fPXGJD.TMRwo.Widget__default>"
+  },
+  "WidgetContent": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.Widgetstyled__StyledContent-cgVjvJ.Box-root>"
+  },
+  "WidgetDivider": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.styled-components__Root-sc-f159a965-0.plasma-divider-vertical.plasma-divider>"
+  },
+  "WidgetFooter": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.Widgetstyled__StyledFooter-cLSuhV.Box-root>"
+  },
+  "WidgetHeader": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.Widgetstyled__StyledHeader-hqsxpf.Box-root>"
+  },
+  "WidgetIconButtonBack": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "WidgetIconButtonDots": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<button.styled-components__Root-sc-f159a965-0.button-stretching-fixed.button-item>"
+  },
+  "WidgetServiceButtons": {
+   "where": "root",
+   "seen": {
+    "root": 1
+   },
+   "detail": "<div.Box-hsdYAF.WidgetServiceButtons__StyledServiceButtons-bOYNxX.Box-root>"
+  }
+ }
+}
