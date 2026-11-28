@@ -33,6 +33,10 @@ const NEVER = new Set(('className style as forwardedAs theme css key ref id name
   'href target src alt rel download htmlFor customColor customBackgroundColor loader').split(' '));
 const TEXT = /^(text|label|placeholder|title|subtitle|description|caption|helperText|hintText|optionalText|textBefore|textAfter|titleCaption|leftHelper|rightHelper|header|labelText|emptyText|actionText|buttonText|textPerPage|textQuickJump|placeholderQuickJump)$/;
 const LIST_NAMES = new Set(['breadcrumbs', 'steps', 'tabs']);
+/* В старых каталогах (DAIS 1.27) размер и вид записаны просто строкой: считаем их значением из списка */
+const ENUM_NAMES = /^(size|view|shape|appearance|stretching|pin|orientation|gap|labelPlacement|labelPosition|variant)$/;
+/* Пропы состояния, которых в старом каталоге нет (checked у Checkbox): дописываем, если пропущены */
+const EXTRA_BOOL = ['checked', 'indeterminate', 'disabled'];
 const NO_ITEMS = /Select|Combobox|Autocomplete|Dropdown|Tooltip|Mention|Filter|Popover|Menu|GridDND|Tour/;
 /* Всплывающие рисуются в другом месте страницы (портал): метка на видимом окне
    полезнее пустой обёртки на месте вызова, поэтому им обёртку не ставим */
@@ -82,7 +86,7 @@ function splitTop(t) {
   return out.filter((x) => x && x !== 'undefined' && x !== 'null');
 }
 
-function kindOf(comp, p) {
+function kindOf(comp, p, defaults) {
   const n = p.name, t = String(p.type || '');
   if (n === 'children') { return ['c']; }
   if (/^on[A-Z]/.test(n) || /Ref$/.test(n) || /^aria/.test(n) || /^data/.test(n) || n.charAt(0) === '$' || NEVER.has(n)) { return null; }
@@ -97,6 +101,7 @@ function kindOf(comp, p) {
   }
   if (parts.every((x) => x === 'number' || /^-?\d+(\.\d+)?$/.test(x))) { return ['n']; }
   if (parts.some((x) => /ReactNode|ReactElement|JSX\.Element|ReactChild/.test(x))) { return ['s']; }
+  if (parts.every((x) => x === 'string') && (ENUM_NAMES.test(n) || (defaults && defaults[n] !== undefined))) { return ['e']; }
   if (parts.every((x) => x === 'string' || x === 'number')) { return TEXT.test(n) ? ['t'] : null; }
   return null;
 }
@@ -107,13 +112,14 @@ function specFor(name, props, defaults, rootCheck, extra) {
   props.forEach((pr) => {
     if (!pr || seen.has(pr.name)) { return; }
     seen.add(pr.name);
-    const k = kindOf(name, pr);
+    const k = kindOf(name, pr, defaults);
     if (!k) { return; }
     const d = defaults ? defaults[pr.name] : undefined;
     if (d !== undefined && d !== null && (k[0] === 'e' || k[0] === 'b' || k[0] === 'n')) {
       p[pr.name] = [k[0], k[0] === 'n' ? Number(d) : (k[0] === 'b' ? d === true || d === 'true' : String(d))];
     } else { p[pr.name] = [k[0]]; }
   });
+  EXTRA_BOOL.forEach((k) => { if (!seen.has(k)) { p[k] = ['b']; } });
   const rc = rootCheck[name];
   const s = { p };
   if (rc && (rc.where === 'inner' || rc.where === 'none' || rc.where === 'wrap') && !POPUPS.has(name)) { s.m = 'wrap'; }
