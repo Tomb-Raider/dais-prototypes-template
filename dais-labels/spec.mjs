@@ -41,6 +41,8 @@ const NO_ITEMS = /Select|Combobox|Autocomplete|Dropdown|Tooltip|Mention|Filter|P
 /* Всплывающие рисуются в другом месте страницы (портал): метка на видимом окне
    полезнее пустой обёртки на месте вызова, поэтому им обёртку не ставим */
 const POPUPS = new Set(['Modal', 'Drawer', 'Popup', 'Tooltip', 'TooltipList', 'Popover', 'Sheet']);
+/* Всплывающие и их части (FiltersActions.Tooltip): обёртку не ставим, они ищут свою цель */
+function isPopup(name) { return POPUPS.has(name) || POPUPS.has(String(name).split('.').pop()); }
 
 function parseLiteral(v) { if (v === 'true') { return true; } if (v === 'false') { return false; } return v; }
 
@@ -106,7 +108,11 @@ function kindOf(comp, p, defaults) {
   return null;
 }
 
-function specFor(name, props, defaults, rootCheck, extra) {
+/* alt: другие имена той же части в проверке корней (FiltersActions.ListOfFilters это
+   FiltersActionsListOfFilters, FiltersActions.TextFieldSearch это TextFieldSearch).
+   Часть, которой в проверке нет ни под каким именем, метится обёрткой: так метка
+   точно доходит до разметки, а display: contents раскладку не меняет */
+function specFor(name, props, defaults, rootCheck, extra, alt) {
   const p = {};
   const seen = new Set();
   props.forEach((pr) => {
@@ -120,9 +126,10 @@ function specFor(name, props, defaults, rootCheck, extra) {
     } else { p[pr.name] = [k[0]]; }
   });
   EXTRA_BOOL.forEach((k) => { if (!seen.has(k)) { p[k] = ['b']; } });
-  const rc = rootCheck[name];
+  const rc = rootCheck[name] || (alt || []).map((a) => a && rootCheck[a]).filter(Boolean)[0];
   const s = { p };
-  if (rc && (rc.where === 'inner' || rc.where === 'none' || rc.where === 'wrap') && !POPUPS.has(name)) { s.m = 'wrap'; }
+  if (rc && (rc.where === 'inner' || rc.where === 'none' || rc.where === 'wrap') && !isPopup(name)) { s.m = 'wrap'; }
+  if (!rc && alt && !isPopup(name)) { s.m = 'wrap'; }
   return Object.assign(s, extra || {});
 }
 
@@ -147,7 +154,7 @@ export function buildSpec({ daisDir, sddsDir, rootCheckFile }) {
       if (own && SKIP[own.name]) { skipped[partName] = SKIP[own.name]; return; }
       const props = own ? (own.props || []).concat(own.inheritedProps || []) : (part.props || []);
       const pd = own ? (defaults[own.name] || (own.atomicBase && defaults[own.atomicBase]) || null) : null;
-      spec[partName] = specFor(partName, props, pd, rootCheck);
+      spec[partName] = specFor(partName, props, pd, rootCheck, null, [own && own.name, own && own.atomicBase, part.name]);
     });
   });
   return { spec, skipped, defaultsCount: Object.keys(defaults).length, rootCheckCount: Object.keys(rootCheck).length };

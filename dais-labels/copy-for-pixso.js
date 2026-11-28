@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var TOOL = 'Скопировать для Pixso 28.11.2026';
+  var TOOL = 'Скопировать для Pixso 29.11.2026';
   var FORMAT = 'screen-builder/1';
   var PANEL_ID = 'dais-pixso-panel';
 
@@ -97,7 +97,7 @@
     return out;
   }
 
-  function iconName(v) { return typeof v === 'string' && /^Icon[A-Z0-9]/.test(v) ? v.replace(/^Icon/, '') : null; }
+  function iconName(v) { return typeof v === 'string' && /^Icon[A-Z0-9]/.test(v) && !/^Icon(Button|TabItem|Tab)/.test(v) ? v.replace(/^Icon/, '') : null; }
 
   function parentContentWidth(el) {
     var p = el.parentElement;
@@ -208,6 +208,85 @@
     return convert(el);
   }
 
+  /* ——— слоты шаблонных компонентов (29.11.2026) ———
+     В метке слот виден только как «заполнен» (mainBlock: true). Что в нём, есть
+     в дереве React: у узла страницы ссылка на его волокно (__reactFiber$…), у
+     волокна компонента пропсы со слотами, у содержимого слота своё волокно ниже.
+     Узлы страницы внутри слота снимаются обычным порядком. Разметку прототипа
+     закладка не меняет */
+  /* Слоты атомов (иконки, подсказки, выпадающие списки) содержимым экрана не считаем */
+  var ATOM_SLOTS = { contentLeft: 1, contentRight: 1, contentBefore: 1, contentAfter: 1, additionalContent: 1, loader: 1, icon: 1, chevronIcon: 1, iconTooltip: 1,
+    hintContentLeft: 1, hintTargetIcon: 1, actionContent: 1, emptyContent: 1, emptySearchContent: 1, renderTarget: 1, separator: 1, dropdown: 1 };
+  var ELEMENT = [Symbol.for('react.element'), Symbol.for('react.transitional.element')];
+  var FRAGMENT = Symbol.for('react.fragment');
+
+  function fiberOf(dom) {
+    for (var k in dom) { if (k.indexOf('__reactFiber$') === 0 || k.indexOf('__reactInternalInstance$') === 0) { return dom[k]; } }
+    return null;
+  }
+  function isElement(v) { return !!v && typeof v === 'object' && ELEMENT.indexOf(v.$$typeof) !== -1; }
+  function slotContent(v) { return isElement(v) || (Array.isArray(v) && v.some(slotContent)); }
+
+  /* Волокно компонента: вверх от его узла, пока у пропсов не найдутся слоты.
+     Дальше узла-предка на странице не идём: там уже чужой компонент */
+  function ownerFiber(el, names) {
+    var f = fiberOf(el);
+    for (var i = 0; f && i < 60; i++, f = f.return) {
+      if (f.tag === 5 && f.stateNode && f.stateNode !== el && f.stateNode.contains && f.stateNode.contains(el)) { return null; }
+      var p = f.memoizedProps;
+      if (p && typeof p === 'object' && names.some(function (s) { return slotContent(p[s]); })) { return f; }
+    }
+    return null;
+  }
+
+  /* Элементы слота: фрагменты и списки раскрываются, React их отдельным волокном не ставит */
+  function slotElements(v, out) {
+    if (Array.isArray(v)) { v.forEach(function (x) { slotElements(x, out); }); return out; }
+    if (!isElement(v)) { return out; }
+    if (v.type === FRAGMENT) { return slotElements(v.props && v.props.children, out); }
+    out.push(v);
+    return out;
+  }
+
+  /* Узлы страницы, которые нарисовал элемент: верхние узлы его поддерева */
+  function hostNodes(f, out) {
+    if (f.tag === 5) { if (f.stateNode && f.stateNode.nodeType === 1) { out.push(f.stateNode); } return; }
+    for (var c = f.child; c; c = c.sibling) { hostNodes(c, out); }
+  }
+
+  /* Волокно элемента ищется по тем же пропсам (React кладёт их в волокно как есть),
+     а если шаблон пересоздал элемент, по тому же типу */
+  function slotNodes(owner, value) {
+    var els = slotElements(value, []), out = [];
+    els.forEach(function (v) {
+      var hit = null, byType = null;
+      (function walk(f, depth) {
+        for (; f && !hit; f = f.sibling) {
+          if (f.memoizedProps === v.props) { hit = f; return; }
+          if (!byType && f.elementType === v.type) { byType = f; }
+          if (depth < 400) { walk(f.child, depth + 1); }
+        }
+      })(owner.child, 0);
+      if (hit || byType) { hostNodes(hit || byType, out); }
+    });
+    return out.filter(function (x, i) { return out.indexOf(x) === i; });
+  }
+
+  function slotsOf(el, p) {
+    var names = Object.keys(p).filter(function (k) { return p[k] === true && !ATOM_SLOTS[k]; });
+    if (!names.length) { return null; }
+    var owner = ownerFiber(el, names);
+    if (!owner) { return null; }
+    var slots = null;
+    names.forEach(function (k) {
+      var v = owner.memoizedProps[k];
+      if (!slotContent(v)) { return; }
+      var blocks = slotNodes(owner, v).filter(function (x) { return visible(x) || isLabel(x); }).map(nodeBlocks).reduce(flat, []);
+      if (blocks.length) { slots = slots || {}; slots[k] = blocks; }
+    });
+    return slots;
+  }
+
   function tableBlock(el, p) {
     var cols = p.columns || [], rows = p.rows || [];
     var features = p.features || [];
@@ -244,7 +323,16 @@
     stats.components++;
     if (/^(Tabs|TableTabs|FiltersActionsTabs|TabsController)$/.test(n)) { return [tabsBlock(el, n, p)]; }
     if (GROUPS[n]) { return [groupBlock(el, n, p)]; }
-    return [componentBlock(el, n, p)];
+    var b = componentBlock(el, n, p);
+    /* Шаблонный компонент со слотами: содержимое слотов блоками, как везде */
+    var sl = null;
+    try { sl = slotsOf(el, p); } catch (e) { sl = null; }
+    if (sl) {
+      b.slots = sl;
+      Object.keys(sl).forEach(function (k) { delete b.props[k]; });
+      delete b.text;
+    }
+    return [b];
   }
 
   /* ——— раскладка без меток ——— */
@@ -333,6 +421,13 @@
   function nodeBlocks(el) {
     if (name(el)) { return convert(el); }
     if (!el.querySelector('[data-dais]')) { return leafBlocks(el); }
+    /* Метка поля легла на сам <input>: всё поле с иконкой и подсказкой это один компонент */
+    var inner = el.querySelectorAll('[data-dais]');
+    if (inner.length === 1 && /^(INPUT|TEXTAREA)$/.test(inner[0].tagName)) {
+      var fb = convert(inner[0]);
+      if (fb[0] && fb[0].type === 'component') { fb[0].width = widthOf(el); }
+      return fb;
+    }
     return containerBlocks(el);
   }
 

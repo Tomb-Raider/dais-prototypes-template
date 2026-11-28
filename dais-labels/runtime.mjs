@@ -48,7 +48,8 @@ function typeName(t) {
   return t.displayName || t.name || (t.render && (t.render.displayName || t.render.name)) || (t.type && (t.type.displayName || t.type.name)) || null;
 }
 
-function isIconName(n) { return typeof n === 'string' && /^Icon[A-Z0-9]/.test(n); }
+/* Иконка Plasma (IconDownload), но не компонент с именем на Icon (IconButton, IconTabItem) */
+function isIconName(n) { return typeof n === 'string' && /^Icon[A-Z0-9]/.test(n) && !/^Icon(Button|TabItem|Tab)/.test(n); }
 
 function short(v) { return String(v).replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT); }
 
@@ -79,6 +80,21 @@ function listValue(v) {
   });
 }
 
+/* Применённые фильтры ListOfFilters: группа это название и пункты
+   ({ groupLabel, items: [{ label }] }), отдельный пункт просто подпись */
+function filtersValue(v) {
+  if (!Array.isArray(v) || !v.length) { return undefined; }
+  const lab = (x) => {
+    if (x === null || x === undefined) { return ''; }
+    if (typeof x !== 'object') { return short(x); }
+    const t = x.groupLabel !== undefined ? x.groupLabel : (x.label !== undefined ? x.label : (x.title !== undefined ? x.title : x.text));
+    return typeof t === 'string' || typeof t === 'number' ? short(t) : '';
+  };
+  return v.slice(0, 30).map((x) => (x && typeof x === 'object' && Array.isArray(x.items)
+    ? { label: lab(x), items: x.items.slice(0, 20).map(lab) }
+    : lab(x)));
+}
+
 function pick(props, spec) {
   const out = {};
   const P = spec.p || {};
@@ -105,6 +121,11 @@ function pick(props, spec) {
     } else { return; }
     out[k] = v;
   });
+  /* Иконка ребёнком (IconButton с IconSettingsOutline), даже если в каталоге нет children */
+  if (!P.children && out.children === undefined) {
+    const c = childrenValue(props.children);
+    if (c) { out.children = c; }
+  }
   /* Тексты, которых нет в каталоге (бывает у пропсов-объединений): title у PageTitle */
   GENERIC_TEXT.forEach((k) => {
     if (P[k] || out[k] !== undefined) { return; }
@@ -225,6 +246,10 @@ function tableValue(props) {
 
 function serialize(name, props, spec) {
   const out = pick(props, spec);
+  if (/ListOfFilters$/.test(name)) {
+    const f = filtersValue(props.items);
+    if (f) { out.items = f; } else { delete out.items; }
+  }
   if (spec.x === 'table') {
     try { Object.assign(out, tableValue(props)); } catch (e) { out.error = 'таблица не прочиталась'; }
   }

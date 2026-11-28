@@ -8,12 +8,9 @@ import {
   Tabs,
   TabItem,
   Counter,
-  TextFieldSearch,
-  ChipGroup,
-  Chip,
+  FiltersActions,
+  Select,
   IconButton,
-  LinkButton,
-  Switch,
   Button,
   TableCanvas,
   Checkbox,
@@ -25,6 +22,7 @@ import { IconSettingsOutline, IconDownload } from '@salutejs/plasma-icons';
 export const meta = { title: 'Реестр заявок', description: 'Тестовый экран для проверки меток DAIS и закладки «Скопировать для Pixso»', category: 'Проверка' };
 
 const statusView = { 'Новая': 'accent', 'В работе': 'warning', 'Одобрена': 'positive', 'Отклонена': 'negative' } as const;
+const statusItems = Object.keys(statusView).map((s) => ({ value: s, label: s }));
 
 const rows = [
   { id: 'З-000124', agent: 'ООО «Северный ветер»', sum: '1 250 000,00', date: '26.11.2026', status: 'Новая' },
@@ -94,17 +92,28 @@ function RequestsRegistry() {
         <TabItem size="s" isActive={tab === 'archive'} onClick={() => setTab('archive')}>Архив</TabItem>
       </Tabs>
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <TextFieldSearch size="s" placeholder="Номер заявки или контрагент" />
-        <ChipGroup size="s" gap="dense">
-          <Chip size="s" view="accent" text="Новые" hasClear />
-          <Chip size="s" view="default" text="Сумма от 1 млн" hasClear />
-        </ChipGroup>
-        <LinkButton size="s" view="secondary" text="Сбросить" />
-        <div style={{ flex: 1 }} />
-        <Switch size="s" toggleSize="s" label="Показывать архивные" checked={archived} onChange={() => setArchived(!archived)} />
-        <IconButton size="s" view="clear"><IconSettingsOutline /></IconButton>
-      </div>
+      {/* Панель фильтров шаблоном FiltersActions: поиск и фильтры слева, кнопка справа, применённые фильтры строкой ниже */}
+      <FiltersActions
+        mainBlock={
+          <Flow mainAxisGap={8} alignment="center">
+            <FiltersActions.TextFieldSearch size="s" placeholder="Номер заявки или контрагент" />
+            <Select size="s" items={statusItems} placeholder="Статус" />
+            <FiltersActions.SwitcherFilter size="s" toggleSize="s" label="Показывать архивные" checked={archived} onChange={() => setArchived(!archived)} />
+          </Flow>
+        }
+        activeButtonsBlock={<IconButton size="s" view="clear"><IconSettingsOutline /></IconButton>}
+        listOfFilters={
+          <FiltersActions.ListOfFilters
+            opened
+            showResetAllFiltersButton
+            clearAll={() => {}}
+            items={[
+              { groupId: 'status', groupLabel: 'Статус', items: [{ id: 'new', label: 'Новые', onClick: () => {} }] },
+              { groupId: 'sum', groupLabel: 'Сумма', items: [{ id: 'm1', label: 'от 1 млн', onClick: () => {} }] },
+            ]}
+          />
+        }
+      />
 
       <TableCanvas
         columnConfig={columnConfig}

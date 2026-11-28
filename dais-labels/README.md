@@ -15,6 +15,8 @@
 - `runtime.mjs` сама обёртка
 - `root-check.json` у кого из компонентов метка не доходит до разметки: им ставится `<dais-label style="display: contents">`, раскладку он не меняет
 - `copy-for-pixso.js` закладка, `make-bookmarklet.mjs` собирает из неё страницу `Закладка Скопировать для Pixso.html`
+- Слоты шаблонных компонентов (у FiltersActions `mainBlock`, `activeButtonsBlock`, `listOfFilters`): в метке слот виден только как заполненный, а что в нём, закладка берёт из дерева React страницы и снимает обычным порядком в `slots` блока. Разметка прототипа от этого не меняется
+- Части шаблонов (`FiltersActions.SwitcherFilter`, `FiltersActions.ListOfFilters` …), которых нет в `root-check.json`, берут способ метки у своего двойника (`FiltersActionsListOfFilters`, `TextFieldSearch`), а без двойника метятся обёрткой. У `ListOfFilters` в метке группы с названием и пунктами
 
 ## Подключить
 
