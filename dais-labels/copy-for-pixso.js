@@ -453,6 +453,17 @@
     if (n === 'TableCanvas' || n === 'Table' || n === 'TableSDDS') { stats.tables++; return [tableBlock(el, p)]; }
     stats.components++;
     if (/^(Tabs|TableTabs|FiltersActionsTabs|TabsController)$/.test(n)) { return [tabsBlock(el, n, p)]; }
+    /* Аккордеон: пункты с заголовком, раскрытый пункт отмечен */
+    if (n === 'Accordion') {
+      var ab = componentBlock(el, n, p);
+      delete ab.text;
+      ab.items = nearestLabels(el).filter(function (x) { return name(x) === 'AccordionItem'; }).map(function (x) {
+        var xp = propsOf(x), it = { text: String(xp.title || ownText(x)).slice(0, 120) };
+        if (xp.opened === true) { it.active = true; }
+        return it;
+      });
+      return [ab];
+    }
     if (GROUPS[n]) { return [groupBlock(el, n, p)]; }
     var b = componentBlock(el, n, p);
     /* Шаблонный компонент со слотами: содержимое слотов блоками, как везде */
