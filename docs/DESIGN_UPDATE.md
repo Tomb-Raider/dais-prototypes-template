@@ -77,9 +77,7 @@ console.log([...new Set(used)].filter(name => !names.has(name)));
 '
 ```
 
-Нормальный вывод — только свои имена шаблона: `COMPONENTS`, `UX`, `PrototypeShell`, `Form` (от `Form*`), `ActionBar`, `ActionBarPage`, `Registry`. Любое другое имя значит, что компонент переименован или удалён.
-
-`Card` в список не попадает: в `@daisforge/ui` есть атом с тем же именем. В правилах имеется в виду `Card` из `src/recipes/blocks.tsx`.
+Нормальный вывод — только свои имена шаблона: `COMPONENTS`, `UX`, `PrototypeShell`, `Form` (от `Form*`), `SectionCard`, `ActionBar`, `ActionBarPage`, `Registry`. Любое другое имя значит, что компонент переименован или удалён.
 
 ### 4. Проверить обходы
 
@@ -88,7 +86,7 @@ console.log([...new Set(used)].filter(name => !names.has(name)));
 | Обход | Как проверить |
 | --- | --- |
 | `Widget.Header badge` всегда серый | Передать `view: 'warning'`: бейдж должен стать оранжевым |
-| `Card`: у `Widget` нет фона | Поставить `Widget` на страницу без `Card` |
+| `SectionCard`: у `Widget` нет фона | Поставить `Widget` на страницу без `SectionCard` |
 | `ActionBar`: нет готового компонента | Найти «нижняя панель действий» через `search_components` |
 | Списки в окне обрезаются | Открыть `Select` в `ModalDF` без `portal` |
 | `onCellClicked` срабатывает на чекбоксе | Убрать проверку колонки в `Registry.tsx`, нажать чекбокс |

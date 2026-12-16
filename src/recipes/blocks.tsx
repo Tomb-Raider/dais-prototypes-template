@@ -4,7 +4,7 @@ import { br, breakP, s } from '@daisforge/ui/constants';
 import { surfaceSolidCard } from '@daisforge/ui/tokens';
 
 /** Белая карточка раздела: у Widget нет своего фона. Внутрь кладите Widget. */
-export const Card = styled.section`
+export const SectionCard = styled.section`
   display: flow-root;
   border-radius: ${br.m};
   background: ${surfaceSolidCard};

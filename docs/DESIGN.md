@@ -33,7 +33,7 @@
 | Любая таблица, реестр | `TableCanvas`; табы над таблицей — `TableTabs`. `Table` устарела |
 | Список или дерево слева | `LeftPanel`, внутри — `Widget` и атом `Tree` или `List` |
 | Просмотр объекта рядом с таблицей | `SplitView`, внутри — `Widget containerType="splitView"` |
-| Раздел с заголовком и действиями | `Widget`. Своего фона у него нет: на странице оборачивай в `Card` из `src/recipes/blocks.tsx` |
+| Раздел с заголовком и действиями | `Widget`. Своего фона у него нет: на странице оборачивай в `SectionCard` из `src/recipes/blocks.tsx` |
 | Окно с формой, мастер | `ModalDF` |
 | Подтверждение | `ModalDFConfirmation` |
 | Боковая панель поверх страницы | `DrawerDF` |
@@ -61,8 +61,8 @@
 | Экран | Состав сверху вниз |
 | --- | --- |
 | Реестр | `SplitView` → `Layout V1_1` → `PageTitle` с «Создать…» → `FiltersActions` → `TableCanvas`. Клик по строке открывает панель справа. Готовый код — `src/recipes/Registry.tsx` |
-| Карточка объекта | `Layout` → `PageTitle` с «Назад», статусом в `titleSlot` и действиями → разделы в `Card` и `Widget`. `Tabs` — если разделов больше трёх или они длинные |
-| Форма на странице | `Layout` → `PageTitle` с «Назад» → `Card` и `Widget` с полями → `ActionBar` |
+| Карточка объекта | `Layout` → `PageTitle` с «Назад», статусом в `titleSlot` и действиями → разделы в `SectionCard` и `Widget`. `Tabs` — если разделов больше трёх или они длинные |
+| Форма на странице | `Layout` → `PageTitle` с «Назад» → `SectionCard` и `Widget` с полями → `ActionBar` |
 | Список слева, содержимое справа | `PageTitle` → `LeftPanel` + содержимое. Пока ничего не выбрано — один `EmptyState size="l"` справа |
 | Дашборд | `Layout` → `PageTitle` → `FiltersActions` с периодом → `GridDND` с карточками |
 
