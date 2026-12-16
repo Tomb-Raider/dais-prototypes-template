@@ -77,7 +77,7 @@ console.log([...new Set(used)].filter(name => !names.has(name)));
 '
 ```
 
-Нормальный вывод — только свои имена шаблона: `COMPONENTS`, `UX`, `PrototypeShell`, `Form` (от `Form*`), `SectionCard`, `ActionBar`, `ActionBarPage`, `Registry`. Любое другое имя значит, что компонент переименован или удалён.
+Нормальный вывод — только свои имена шаблона: `COMPONENTS`, `UX`, `PrototypeShell`, `Form` (от `Form*`), `SectionCard`, `ActionBotPanel`, `ActionBotPanelPage`, `Registry`. Любое другое имя значит, что компонент переименован или удалён.
 
 ### 4. Проверить обходы
 
@@ -87,7 +87,7 @@ console.log([...new Set(used)].filter(name => !names.has(name)));
 | --- | --- |
 | `Widget.Header badge` всегда серый | Передать `view: 'warning'`: бейдж должен стать оранжевым |
 | `SectionCard`: у `Widget` нет фона | Поставить `Widget` на страницу без `SectionCard` |
-| `ActionBar`: нет готового компонента | Найти «нижняя панель действий» через `search_components` |
+| `ActionBotPanel`: нет готового компонента | Найти «нижняя панель действий» через `search_components` |
 | Списки в окне обрезаются | Открыть `Select` в `ModalDF` без `portal` |
 | `onCellClicked` срабатывает на чекбоксе | Убрать проверку колонки в `Registry.tsx`, нажать чекбокс |
 | Колонка с `minWidth` не сжимается | Открыть `SplitView` рядом с такой таблицей |

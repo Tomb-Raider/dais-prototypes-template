@@ -10,8 +10,8 @@ export const SectionCard = styled.section`
   background: ${surfaceSolidCard};
 `;
 
-/** Страница с нижней панелью: прижимает ActionBar к низу окна, даже если содержимого мало. */
-export const ActionBarPage = styled.div`
+/** Страница с нижней панелью: прижимает ActionBotPanel к низу окна, даже если содержимого мало. */
+export const ActionBotPanelPage = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -20,10 +20,10 @@ export const ActionBarPage = styled.div`
 `;
 
 /**
- * Нижняя панель действий: последний элемент внутри ActionBarPage.
+ * Нижняя панель действий: последний элемент внутри ActionBotPanelPage.
  * Отрицательные поля выводят её за отступы PageLayout на всю ширину окна.
  */
-export const ActionBar = styled.div`
+export const ActionBotPanel = styled.div`
   position: sticky;
   bottom: 0;
   z-index: 1;

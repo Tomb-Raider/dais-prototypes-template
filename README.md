@@ -117,7 +117,7 @@ npm run export:html -- collection # один экран: dist-html/collection/in
 - `src/prototypes/` — независимые варианты дизайнера.
 - `.references/` — локальные исходные PNG, вне Git и сборок.
 - `src/standalone.tsx` — вход автономного HTML одного выбранного варианта.
-- `src/recipes/` — образцы реестра и таблицы, блоки `SectionCard` и `ActionBar`, демонстрационные данные.
+- `src/recipes/` — образцы реестра и таблицы, блоки `SectionCard` и `ActionBotPanel`, демонстрационные данные.
 - `docs/DESIGN.md`, `docs/UX_TEXTS.md` — правила компоновки и текстов для агента.
 - `scripts/` — подготовка, диагностика, создание варианта и публикация.
 - `.agents/skills/` — подготовка, сборка макетов, публикация, автономный HTML.

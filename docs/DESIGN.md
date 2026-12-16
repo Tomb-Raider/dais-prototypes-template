@@ -51,7 +51,7 @@
 | Сложная форма с проверками | `Form*` (`FormTextField`, `FormSelect`…) на react-hook-form |
 | Обучение, истории, AI-помощник | `Tour`, `Stories`, `AiAgentPopup` |
 
-**Готового компонента нет** у нижней панели действий — бери `ActionBar` из
+**Готового компонента нет** у нижней панели действий — бери `ActionBotPanel` из
 `src/recipes/blocks.tsx`. Карточку задачи и пары «подпись — значение» собирай из атомов.
 
 ## 2. Каркас экрана
@@ -62,7 +62,7 @@
 | --- | --- |
 | Реестр | `SplitView` → `Layout V1_1` → `PageTitle` с «Создать…» → `FiltersActions` → `TableCanvas`. Клик по строке открывает панель справа. Готовый код — `src/recipes/Registry.tsx` |
 | Карточка объекта | `Layout` → `PageTitle` с «Назад», статусом в `titleSlot` и действиями → разделы в `SectionCard` и `Widget`. `Tabs` — если разделов больше трёх или они длинные |
-| Форма на странице | `Layout` → `PageTitle` с «Назад» → `SectionCard` и `Widget` с полями → `ActionBar` |
+| Форма на странице | `Layout` → `PageTitle` с «Назад» → `SectionCard` и `Widget` с полями → `ActionBotPanel` |
 | Список слева, содержимое справа | `PageTitle` → `LeftPanel` + содержимое. Пока ничего не выбрано — один `EmptyState size="l"` справа |
 | Дашборд | `Layout` → `PageTitle` → `FiltersActions` с периодом → `GridDND` с карточками |
 
@@ -105,7 +105,7 @@
 
 **Нижняя панель действий**
 
-- Оберни страницу в `ActionBarPage`, последним элементом поставь `ActionBar`. Высота 72, фон и
+- Оберни страницу в `ActionBotPanelPage`, последним элементом поставь `ActionBotPanel`. Высота 72, фон и
   отступы уже заданы.
 - Кнопки `size="s"`, слева направо: «⋯», «Отменить» (`secondary`), главная (`accent`).
 - На таком экране уведомления показывай слева: `<NotificationsProvider
