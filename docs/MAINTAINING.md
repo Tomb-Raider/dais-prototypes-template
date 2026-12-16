@@ -17,24 +17,7 @@
 
 ## Правила экрана
 
-`DESIGN.md` и `UX_TEXTS.md` — выжимка из документации `daisforge/dais-ui`, автоматически они не обновляются. При обновлении `@daisforge/ui` сверьте их с источниками:
-
-| Раздел | Источник в `dais-ui` |
-| --- | --- |
-| Выбор компонента | `packages/ui-kit/src/index.ts`, Storybook, `get_component` в MCP |
-| Кнопки | `packages/docs/design/guides`: `action-buttons-placement` |
-| Таблица, создание, сохранение | там же: `registry`, `creating-entities`, `saving-data`, `grouping-entities` |
-| Окна и сообщения | там же: `tooltip-popover-popup`, `notification-or-toast` |
-| Состояния | там же: `empty-state-templates`, `loading-states` |
-| Выбор поля | там же: `combobox-autocomplete-select`, `clearing-fields` |
-| Тексты, статусы, числа | редполитика: файлы `editorial-policy*` |
-
-Порядок:
-
-1. Проверьте, что все имена компонентов из таблицы раздела 1 есть в новой версии.
-2. Проверьте обходы ошибок библиотеки: бейдж в `Widget.Header`, блоки из `src/recipes/blocks.tsx`, списки в окне. Исправленное в библиотеке удалите из правил.
-3. Соберите `registry` и пройдите его кликами.
-4. Не наращивайте `DESIGN.md`: агент читает его перед каждым экраном. Редкие случаи и код — в `COMPONENTS.md`.
+`DESIGN.md` и `UX_TEXTS.md` — выжимка из документации `daisforge/dais-ui`, автоматически они не обновляются. Как они собраны, откуда взято каждое правило и что делать при обновлении `@daisforge/ui` — в [DESIGN_UPDATE.md](DESIGN_UPDATE.md).
 
 ## Новый сценарий
 
