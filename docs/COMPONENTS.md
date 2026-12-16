@@ -102,6 +102,19 @@ const [date, setDate] = useState<string | undefined>();
 
 Для новых сценариев используйте onChangeValue; onChange отмечен в базовых типах как устаревший. Проверьте ручной ввод и выбор даты календарём, если они нужны макету.
 
+## Списки и календари в окне
+
+`ModalDF`, `Widget` и ячейки `Layout` обрезают содержимое по краю, поэтому выпадающий список видно частично. Выводите его в `body`:
+
+```tsx
+const PORTAL = { current: document.body };
+
+<Select label="Ответственный" items={items} value={owner} onChange={setOwner}
+  portal={PORTAL} zIndex="10000" />
+```
+
+У `DatePickerRange` — `usePortal`, `zIndex="10000"` и явные `calendarContainerWidth` и `calendarContainerHeight`: иначе со `stretched` календарь растянется на весь экран. Задайте `preserveInvalidOnBlur`, если проверяете период сами. Без него окончание раньше начала молча заменится датой начала. Ошибки — `firstValueError`, `secondValueError` и `leftHelper`.
+
 ## Toast
 
 Состояние показа и таймаут задаёт ToastProvider/useToast. timeout относится к showToast, а не к произвольному свойству самого Toast:
@@ -110,14 +123,14 @@ const [date, setDate] = useState<string | undefined>();
 function SaveAction() {
   const { showToast } = useToast();
   return <Button view="accent" size="s"
-    onClick={() => showToast({ text: 'Сохранено', timeout: 3000 })}>
+    onClick={() => showToast({ text: 'Сохранено', timeout: 3000, fade: false })}>
     Сохранить
   </Button>;
 }
 <ToastProvider><SaveAction /></ToastProvider>
 ```
 
-Используйте это сообщение после фактического изменения состояния, а не вместо реализации сохранения.
+По умолчанию `fade` затемняет страницу и перехватывает клики, поэтому задавайте `fade: false`. Используйте это сообщение после фактического изменения состояния, а не вместо реализации сохранения.
 
 ## Иконки, кнопки и оформление
 
