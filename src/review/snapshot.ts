@@ -28,6 +28,7 @@ export function copyScreen(doc: Document, sourceDoc = document) {
     } else if (node instanceof origin.HTMLStyleElement) {
       const style = doc.createElement('style');
       style.media = node.media;
+      if (node.hasAttribute('data-styled')) style.dataset.variantStyles = '';
       if (node.textContent?.trim()) {
         style.textContent = node.textContent;
       } else {

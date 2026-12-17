@@ -54,7 +54,10 @@ try {
   for (const file of projectSettings) {
     fs.writeFileSync(file, JSON.stringify({ custom: true, mcpServers: { 'dais-ui': profileServer(), other: { command: 'other' } } }));
   }
+  const unchanged = [profileSkill, config, path.join(root, '.codex/config.toml')];
+  const beforeRetry = unchanged.map(file => fs.statSync(file, { bigint: true }).mtimeNs);
   const retry = await setup(options);
+  assert.deepEqual(unchanged.map(file => fs.statSync(file, { bigint: true }).mtimeNs), beforeRetry);
   assert.equal(retry.installed, false);
   assertProfileOnly();
   assert.equal((await setup({ profileDir: home })).installed, false);
@@ -108,10 +111,22 @@ try {
         if (['programfiles(x86)', 'programfiles', 'programw6432', 'localappdata', 'chromium_executable_path'].includes(key.toLowerCase())) delete previewEnv[key];
       }
     }
+    const gallery = await promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-preview.mjs'), '--gallery'], { cwd: foreign, env: previewEnv });
+    assert.ok(gallery.stdout.includes(server.resolvedUrls.local[0]));
+    assert.equal(JSON.parse(node('workspace.mjs', ['status'], foreign)).selectedPrototype, slug);
     await check(previewEnv);
     const screenFile = path.join(variant, 'index.tsx');
     const original = fs.readFileSync(screenFile, 'utf8');
     try {
+      const { check: checkScreen } = await import('../scripts/check-preview.mjs');
+      const { checkReview } = await import('./review-smoke.mjs');
+      fs.writeFileSync(screenFile, `import { Variant } from '../../review/Variant';
+import { Button } from '@daisforge/ui';
+` + original.replace('<main aria-label={meta.title} />', `<Variant id="test.save" component="Button" initial={{ view: 'accent' }}>
+        {props => <Button {...props} size="s">Сохранить</Button>}
+      </Variant>`));
+      await checkScreen(slug, false, checkReview);
+      console.log('✓ Вариант кнопки меняется на снимке, попадает в историю и список, исходный экран восстановлен.');
       fs.writeFileSync(screenFile, original.replace('return <Layout', "throw new Error('Проверка падения экрана');\n  return <Layout"));
       await assert.rejects(check, /Проверка падения экрана|Ошибка отрисовки/);
       assert.ok(fs.statSync(path.join(root, '.local', 'preview-last.png')).size > 0);

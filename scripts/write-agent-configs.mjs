@@ -73,14 +73,18 @@ export async function writeAgentConfigs(projectRoot, { client, gigacodeDir } = {
   const tomlFile = path.join(projectRoot, '.codex', 'config.toml');
   const toml = fs.existsSync(tomlFile) ? parse(fs.readFileSync(tomlFile, 'utf8')) : {};
   toml.mcp_servers ??= {};
-  toml.mcp_servers['dais-ui'] = server;
+  const codexServer = toml.mcp_servers['dais-ui'];
+  const needsConfig = codexServer === undefined || (isTemplateLauncher(codexServer) &&
+    (codexServer.command !== server.command || codexServer.cwd !== server.cwd || codexServer.args[0] !== server.args[0]));
+  if (needsConfig) toml.mcp_servers['dais-ui'] = { ...codexServer, ...server };
+  else if (!isTemplateLauncher(codexServer)) console.warn('○ Сохранена пользовательская настройка dais-ui в .codex/config.toml.');
   // Parse project settings before writing any file so broken configs can be fixed without partial changes.
   const projectConfigs = ['.mcp.json', '.gigacode/settings.json', '.gigacode_vsc/gigacode.jsonc'].map(rel => {
     const file = path.join(projectRoot, rel);
     return { rel, file, ...readMcpConfig(jsonc, file) };
   });
   const profileConfigured = configureGigaCodeProfile(jsonc, projectRoot, gigacodeDir, client);
-  const pending = [[tomlFile, stringify(toml)]];
+  const pending = needsConfig ? [[tomlFile, stringify(toml)]] : [];
   for (const { rel, file, source, settings } of projectConfigs) {
     const existing = settings.mcpServers?.['dais-ui'];
     if (existing !== undefined && !isGeneratedEntry(existing, projectRoot)) {

@@ -7,11 +7,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
-import { root } from '../scripts/lib.mjs';
+import { root, writeLocalFile } from '../scripts/lib.mjs';
+import { installDependencies } from '../scripts/setup.mjs';
+import { createUpdateCheck } from '../scripts/template-version.mjs';
+import { syncSkills } from '../scripts/sync-skills.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
 import { build } from 'vite';
 
@@ -172,7 +176,7 @@ test('Vite экспортирует только выбранный модуль
     };
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
-    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'preview-server', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
+    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'preview-server', 'template-version', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");
     put('src/prototypes/first/index.tsx', "export default 'SELECTED_SCREEN_MARKER'; export const meta = {};");
@@ -241,4 +245,91 @@ test('GigaCode останавливает setup и update до изменени�
   assert.equal(onlyGit.status, 1);
   assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
+
+test('проверка обновлений объединяет запросы, учитывает версию и работает без сети', async () => {
+  let now = 0;
+  let calls = 0;
+  const check = createUpdateCheck({ revision: 1 }, async () => {
+    calls++;
+    return Response.json({ revision: 2, summary: 'Новые свойства', url: 'https://example.org' });
+  }, () => now);
+  const a = check();
+  assert.equal(check(), a);
+  assert.deepEqual(await a, { revision: 2, summary: 'Новые свойства' });
+  assert.equal(calls, 1);
+  now += 3600000;
+  await check();
+  assert.equal(calls, 2);
+  for (const response of [
+    () => Response.json({ revision: 1 }),
+    () => Response.json({ revision: 0 }),
+    () => Response.json({ revision: '3' }),
+    () => new Response('', { status: 404 }),
+    () => { throw new Error('offline'); },
+  ]) assert.equal(await createUpdateCheck({ revision: 1 }, response)(), null);
+});
+
+test('описание версии совпадает с закреплёнными пакетами и навыком', () => {
+  const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  const info = json('template-version.json');
+  const pkg = json('package.json');
+  assert.equal(info.history, 'https://github.com/daisforge/prototype-template/commits/main/');
+  assert.equal(info.ui, pkg.dependencies['@daisforge/ui']);
+  assert.equal(info.mcp, pkg.devDependencies['@daisforge/ui-mcp']);
+  const skill = fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md'), 'utf8');
+  assert.ok(skill.includes(`version: '${info.skill}'`));
+  assert.ok(Number.isSafeInteger(info.revision) && info.revision > 0);
+});
+
+test('повторная запись профиля и синхронизация навыков не трогают неизменённые файлы', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-repeat-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'profile', 'settings.json');
+  fs.cpSync(path.join(root, '.agents/skills'), path.join(dir, '.agents/skills'), { recursive: true });
+  const skill = path.join(dir, '.gigacode/skills/dais-setup/SKILL.md');
+  syncSkills(dir);
+  writeLocalFile(file, '{}');
+  for (const target of [file, skill]) fs.utimesSync(target, 1000000, 1000000);
+  syncSkills(dir);
+  writeLocalFile(file, '{}');
+  for (const target of [file, skill]) assert.equal(fs.statSync(target).mtimeMs, 1000000000);
+  writeLocalFile(file, '{"changed":true}');
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"changed":true}');
+});
+
+test('повторная настройка оставляет настройки и комментарии Codex без изменений', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-codex-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  await writeAgentConfigs(dir);
+  const file = path.join(dir, '.codex/config.toml');
+  const generated = fs.readFileSync(file, 'utf8');
+  for (const original of [generated + '\n# Локальная настройка\nenabled = false\n',
+    '[mcp_servers.dais-ui]\ncommand = "custom-command"\n']) {
+    fs.writeFileSync(file, original);
+    await writeAgentConfigs(dir);
+    assert.equal(fs.readFileSync(file, 'utf8'), original);
+  }
+});
+
+test('npm ci сообщает время раз в минуту и останавливает таймер при выходе', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: 0 });
+  const messages = [];
+  t.mock.method(console, 'log', line => { messages.push(line); });
+  for (const code of [0, 1]) {
+    const child = new EventEmitter();
+    const pending = installDependencies((_cmd, args) => {
+      assert.deepEqual(args.slice(-3), ['ci', '--no-audit', '--no-fund']);
+      return child;
+    });
+    assert.match(messages.at(-1), /10 минут/);
+    t.mock.timers.tick(60_000);
+    assert.match(messages.at(-1), /1 мин/);
+    child.emit('close', code);
+    if (code) await assert.rejects(pending, /npm ci прервана/);
+    else await pending;
+    const finalCount = messages.length;
+    t.mock.timers.tick(60_000);
+    assert.equal(messages.length, finalCount);
+  }
 });

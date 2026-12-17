@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-export function mountPravki(window, { slug, title, storage, canvas, onClose, renderPhone, preview }) {
+export function mountPravki(window, { slug, title, storage, canvas, variants, onClose, renderPhone, preview }) {
   // The host runs the editor against a script-disabled snapshot, not against the live React DOM.
   const { document, navigator, Node, NodeFilter, MutationObserver, AbortController } = window;
   const getComputedStyle = window.getComputedStyle.bind(window);
@@ -67,7 +67,28 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
   /* Запись живая, если в ней есть правка текста, сдвиг, удаление блока или непустое замечание. */
   const hasMove = r => !!(r.move && (r.move.dx || r.move.dy || r.move.w != null || r.move.h != null));
   const live = r => r.after !== r.before || hasMove(r) || !!r.del || !!(r.note && r.note.trim());
-  const liveRecs = p => Object.values((store.pages[p] || {}).recs || {}).filter(live);
+  const changes = () => page().variants || [];
+  const liveRecs = p => Object.values(store.pages[p]?.recs || {}).filter(live).concat(store.pages[p]?.variants || []);
+  let variantTarget = null;
+  function showVariant(target) {
+    variantTarget = target;
+    variants.show(target, changes(), changeVariant);
+  }
+  function changeVariant(id, values, remember = true) {
+    const el = variants.target(id);
+    const before = changes().find(r => r.id === id)?.values;
+    const record = variants.apply(id, values);
+    page().variants = changes().filter(r => r.id !== id);
+    if (record) page().variants.push(record);
+    if (remember && el) pushHist({ type: 'variant', el, before, after: record?.values });
+    else save();
+    showVariant(variantTarget);
+    render();
+  }
+  function resetVariants() {
+    for (const r of changes()) variants.apply(r.id);
+    delete page().variants;
+  }
   const total = () => Object.keys(store.pages).reduce((n, p) => n + liveRecs(p).length, 0);
   const clone = o => o ? JSON.parse(JSON.stringify(o)) : null;
 
@@ -114,6 +135,9 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
   const textyKids = el => [...el.children].filter(k => norm(k.textContent)).length;
 
   function isText(el) {
+    // Правим подпись внутри компонента. Замена текста всей обёртки удалит саму кнопку.
+    if (el.hasAttribute('data-dais-variant') || el.querySelector('[data-dais-variant]')) return false;
+    if (el.closest('[data-dais-variant]') && !ownText(el)) return false;
     if (el.getAttribute('aria-hidden') === 'true') return false;
     if (!norm(el.textContent)) return false;
     for (const kid of el.children) if (BLOCK.has(kid.tagName)) return false;
@@ -791,6 +815,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
   }
 
   function clearAll() {
+    resetVariants();
     for (const addr of Object.keys(recs())) drop(addr);
     store = { pages: {} };
     hist.back = []; hist.fwd = [];
@@ -907,6 +932,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
 
   const PAGE_CSS = `
     /* Подсветка только обводкой, без заливки: заливка поверх тёмной кнопки съедает контраст белого текста */
+    html:not([data-pv-off]) [data-dais-variant]:hover > *{outline:2px solid #4C8DFF;outline-offset:3px}
     html:not([data-pv-off]) [data-pv-addr]{outline-offset:3px}
     html:not([data-pv-off]) [data-pv-addr]:not([data-pv-kind]):hover{outline:1px dashed #7FA98A}
     html:not([data-pv-off]) [data-pv-ce]:not(:focus){cursor:default}
@@ -931,6 +957,15 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
        -webkit-font-smoothing:antialiased;letter-spacing:normal;text-transform:none}
     button{font:inherit;cursor:pointer}
 
+    .variants{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:2147483644;
+      max-width:calc(100vw - 24px);width:max-content;border-radius:16px;padding:12px 16px;
+      background:#fff;box-shadow:0 2px 24px #12151a30;border:1px solid #12151a1f}
+    .variants:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .variants label{display:flex;align-items:center;gap:6px;color:#444d5a}
+    .variants select,.variants button{border:1px solid #c9cdd4;background:white;border-radius:8px;
+      color:inherit;padding:6px 8px;font:inherit;cursor:pointer}
+    .variants button:disabled{opacity:.5;cursor:default}
+    @media(max-width:600px){.variants{bottom:128px}}
     .bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483646;display:flex;align-items:center;
          justify-content:center;flex-wrap:wrap;gap:4px;padding:6px;background:#12151A;color:#fff;border-radius:999px;font-size:13px;
          box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 30px -12px rgba(0,0,0,.55);width:max-content;max-width:calc(100vw - 16px)}
@@ -1197,6 +1232,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
               '<span>' + k(CMD) + ' + тянуть</span><span>без привязки</span>' +
               '<span>' + k('Shift') + ' + тянуть</span><span>взять блок уровнем выше</span>' +
               '<span>Стрелки</span><span>сдвиг на 1 px, с ' + k('Shift') + ' на 10</span>' +
+              '<span>Щелчок</span><span>сменить вариант подключённой кнопки, бейджа или группы сегментов</span>' +
               '<span>Двойной щелчок</span><span>править текст, ' + k('Enter') + ' переносит строку, ' + k('Esc') + ' закончить</span>' +
               '<span>' + k('Ctrl') + ' + ' + k('Shift') + ' + пробел</span><span>неразрывный пробел' + (MAC ? ', или ' + k('Alt') + ' + пробел' : '') + '</span>' +
               '<span>' + k('Alt') + ' + щелчок</span><span>замечание к чему угодно</span>' +
@@ -1221,6 +1257,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
         '</div></div>' +
       '</div>';
 
+    root.querySelector('.w').append(variants.panel);
     const $ = id => root.getElementById(id);
     ui = {
       host, root, bar: $('bar'), hand: $('hand'), cnt: $('cnt'), offBtn: $('offBtn'), note: $('note'), noteText: $('noteText'), side: $('side'), items: $('items'), pages: $('pages'),
@@ -1299,6 +1336,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
       if (here && here !== all) {
         ask({ text: 'Сбросить ' + here + ' ' + plural(here) + ' этой страницы?', sub: 'На других страницах правки останутся',
           yes: 'Сбросить', no: 'Отмена', onYes: () => {
+            resetVariants();
             Object.keys(recs()).forEach(drop);
             clearHist();
             select(null);
@@ -1401,7 +1439,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
     paintCount();
     renderPages();
     if (!ui.side.classList.contains('on')) return;
-    const here = Object.values(recs()).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0));
+    const here = Object.values(recs()).concat(changes()).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0));
     const box = ui.items;
     box.innerHTML = '';
 
@@ -1432,6 +1470,16 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
       it.querySelector('.now').textContent = r.after;
       if (hasMove(r)) it.querySelector('.mv').textContent = moveWords(r.move).map(([k, v]) => k + ': ' + v).join('\n');
       const ta = it.querySelector('textarea');
+      if (r.values) {
+        ta.remove();
+        it.querySelector('.addr').onclick = () => {
+          const el = variants.target(r.id)?.firstElementChild;
+          if (el) { el.scrollIntoView({ block: 'center' }); select(el); }
+        };
+        it.querySelector('.x').onclick = () => changeVariant(r.id);
+        box.appendChild(it);
+        continue;
+      }
       ta.value = r.note || '';
       ta.dataset.addr = r.addr;
       ta.addEventListener('input', () => setNote(r.addr, ta.value));
@@ -1591,6 +1639,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
   function select(el) {
     if (sel && sel !== el) delete sel.dataset.pvSel;
     sel = el || null;
+    showVariant(sel);
     if (sel) sel.dataset.pvSel = '1';
     if (!sel) {
       ui.box.style.display = 'none';
@@ -2114,7 +2163,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
   function pushHist(a) {
     // Блок шага помним адресом и путём: после перезагрузки по ним он находится снова
     a.addr = a.el.dataset.pvAddr || '';
-    a.sel = cssPath(a.el);
+    a.sel = a.type === 'variant' ? '[data-dais-variant="' + CSS.escape(a.el.dataset.daisVariant) + '"]' : cssPath(a.el);
     const last = hist.back[hist.back.length - 1];
     if (a.merge && last && last.merge && last.el === a.el && a.t - last.t < 800) {
       last.after = a.after;
@@ -2164,6 +2213,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
 
   function act(a, side) {
     if (!a.el.isConnected) return;
+    if (a.type === 'variant') { changeVariant(a.el.dataset.daisVariant, a[side], false); return; }
     if (a.type === 'text') { a.el.innerHTML = a[side]; touch(a.el); }
     else if (a.type === 'del') setDel(a.el, a[side]);
     else setMove(a.el, clone(a[side]));
@@ -2513,7 +2563,10 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
       if (ed && ed.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); return; }
       if (ev.metaKey || ev.ctrlKey) return;
       const bt = ev.target.closest && ev.target.closest('button,[role=button],input[type=submit],input[type=button]');
-      if (bt) { ev.preventDefault(); ev.stopPropagation(); hintClick(); }
+      if (ev.target.closest?.('[data-dais-variant]')) {
+        ev.preventDefault();
+        showVariant(ev.target);
+      } else if (bt) { ev.preventDefault(); ev.stopPropagation(); hintClick(); }
     }, true);
 
   }
@@ -2530,11 +2583,12 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose, ren
     document.querySelectorAll('[data-pv-ce]').forEach(el => el.removeAttribute('contenteditable'));
     return;
   }
+  for (const r of changes()) variants.apply(r.id, r.values);
   loadHist();
   bind();
   render();
   paintHist();
-  note('Тяните элемент для сдвига, дважды нажмите для правки текста. Alt + щелчок открывает замечание.', true);
+  note('Щелчок по отмеченному компоненту открывает варианты. Двойной щелчок правит текст, Alt + щелчок добавляет замечание.', true);
   return () => {
     phoneRequest?.abort();
     EXITED = true;

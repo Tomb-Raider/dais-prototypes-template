@@ -1,3 +1,4 @@
+import { Variant } from '../review/Variant';
 import { useState } from 'react';
 import styled from 'styled-components';
 import {
@@ -87,7 +88,9 @@ export function Registry() {
       mainContent={<Layout
         variant="V1_1"
         headerSlot={<PageTitle title="Инициативы" rightSlot={({ buttonSize }) => (
-          <Button size={buttonSize} view="accent" onClick={() => setCreating(true)}>Создать инициативу</Button>
+          <Variant id="registry.create" component="Button" initial={{ view: 'accent' }}>
+            {props => <Button size={buttonSize} {...props} onClick={() => setCreating(true)}>Создать инициативу</Button>}
+          </Variant>
         )} />}
         mainSlot={<Fields>
           <FiltersActions
@@ -121,7 +124,10 @@ export function Registry() {
         isOpened: !!opened,
         content: opened && <Widget containerType="splitView">
           <Widget.Header title={opened.name} subTitle={opened.id} onClose={() => setOpened(null)}
-            titleRightSlot={<Badge text={STATUS[opened.status].text} view={STATUS[opened.status].view} appearance="transparent" />} />
+            titleRightSlot={<Variant id={'registry.status.' + opened.id} component="Badge"
+              initial={{ view: STATUS[opened.status].view, appearance: 'transparent' }}>
+              {props => <Badge text={STATUS[opened.status].text} {...props} />}
+            </Variant>} />
           <Widget.Content><Fields>
             <div><BodyS color={textSecondary}>Автор</BodyS><BodyS>{opened.owner}</BodyS></div>
             <div><BodyS color={textSecondary}>Бюджет</BodyS><BodyS>{money(opened.budget)}</BodyS></div>

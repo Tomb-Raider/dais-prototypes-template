@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDemoState } from '../review/phoneState';
-import { Button, TextField, ModalDF, PageTitle } from '@daisforge/ui';
+import { Variant } from '../review/Variant';
+import { Button, TextField, ModalDF, PageTitle, SegmentProvider, SegmentGroup, SegmentItem } from '@daisforge/ui';
 import { Canvas, TableCanvas, type ColumnConfig, type SortColumn, type TableCanvasEditedCells } from '@daisforge/ui/components/TableCanvas';
 import { formatNumber, initialRows, type CollectionItem } from './data';
 
@@ -28,7 +29,7 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
     { key: 'name', name: 'Название предмета', width: 310, sortingType: 'stringSort', editingCell: { component: 'inputString' }, renderSummaryCell: () => 'Итого' },
     { key: 'id', name: 'Ключ', width: 185 },
     { key: 'block', name: 'Цвет', width: 135, rowsGrouping: { columnGroupLabel: 'Цвет' } },
-    { key: 'score', name: 'Оценка', width: 115, sortingType: 'numberSort', renderCell: ({ row }) => typeof row.score === 'number' ? <Canvas.Container alignItems="center" padding={12}><Canvas.Badge text={row.score.toFixed(1).replace('.', ',')} view="accent" customBackgroundColor="#975bf4" customColor="#ffffff" size="s" /></Canvas.Container> : '' },
+    { key: 'score', name: 'Оценка', width: 115, sortingType: 'numberSort', renderCell: ({ row }) => typeof row.score === 'number' ? <Canvas.Container alignItems="center" padding={12}><Canvas.Badge text={row.score.toFixed(1).replace('.', ',')} view="accent" size="s" /></Canvas.Container> : '' },
     ...(['quantity', 'points', 'shelfA', 'shelfB'] as const).map((key, i): ColumnConfig<CollectionItem, CollectionItem> => ({ key, name: ['Количество', 'Баллы', 'Полка A', 'Полка B'][i], width: 180, sortingType: 'numberSort', editingCell: { component: 'inputNumber' }, contentFormat: { type: 'number', decimalSeparator: ',', thousandSeparator: ' ', alignContent: 'right', minimumFractionDigits: 2, maximumFractionDigits: 2 }, renderSummaryCell: ({ row }) => formatNumber(row[key]) })),
   ], []);
   const updateVisible = (changed: CollectionItem[]) => {
@@ -43,11 +44,22 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
     setName(''); setAmount('10'); setError(''); setCreating(false);
   }
   return <main className="collection-page">
-    <PageTitle title={title} rightSlot={<Button size="s" view="clear" onClick={reset}>Сбросить демо</Button>} />
+    <PageTitle title={title} rightSlot={<Variant id="collection.reset" component="Button" initial={{ view: 'clear' }}>
+      {props => <Button size="s" {...props} onClick={reset}>Сбросить демо</Button>}
+    </Variant>} />
     <div className="filters-row">
-      <div className="tabs" role="tablist" aria-label="Список предметов"><Button role="tab" aria-selected={tab === 'all'} view={tab === 'all' ? 'secondary' : 'clear'} size="s" onClick={() => setTab('all')}>Все предметы</Button><Button role="tab" aria-selected={tab === 'priority'} view={tab === 'priority' ? 'secondary' : 'clear'} size="s" onClick={() => setTab('priority')}>С высокой оценкой</Button></div>
+      <Variant id="collection.section" component="Segment" initial={{ view: 'secondary', hasBackground: false }}>
+        {({ view, hasBackground }) => <SegmentProvider selected={[tab]} onChangeSelected={setTab} singleSelectedRequired>
+          <SegmentGroup selectionMode="single" size="s" hasBackground={hasBackground} aria-label="Список предметов">
+            <SegmentItem size="s" value="all" view={view} label="Все предметы" />
+            <SegmentItem size="s" value="priority" view={view} label="С высокой оценкой" />
+          </SegmentGroup>
+        </SegmentProvider>}
+      </Variant>
       <div className="block-filters" aria-label="Цвет">{['Все', 'Коралловые', 'Мятные', 'Лиловые'].map(block => <Button key={block} size="s" view={filter === block ? 'secondary' : 'clear'} aria-pressed={filter === block} onClick={() => setFilter(block)}>{block}</Button>)}</div>
-      <Button className="create-action" size="s" view="accent" onClick={() => setCreating(true)}>Добавить предмет</Button>
+      <Variant id="collection.create" component="Button" initial={{ view: 'accent' }}>
+        {props => <Button className="create-action" size="s" {...props} onClick={() => setCreating(true)}>Добавить предмет</Button>}
+      </Variant>
     </div>
     <section className="metrics" aria-label="Показатели"><div><span>Количество</span><strong data-testid="quantity-total">{formatNumber(totals.quantity)}</strong></div><div><span>Баллы</span><strong>{formatNumber(totals.points)}</strong></div><div><span>Предметы</span><strong data-testid="row-count">{found.length}</strong></div><div><span>Выбрано строк</span><strong data-testid="selection-count">{selection[0].size}</strong></div></section>
     <section className="table-surface" aria-label="Таблица предметов" data-testid="table-surface">

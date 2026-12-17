@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { PrototypeShell } from './PrototypeShell';
+import { TemplateUpdate } from './TemplateUpdate';
 import { PrototypeMenu } from './PrototypeMenu';
 
 type PrototypeModule = { meta: { title: string; description: string; category: string }; default: ComponentType };
@@ -22,6 +23,7 @@ export function App() {
   return <PrototypeShell>{route ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>
       : <main className="gallery">
         <div className="gallery-intro"><span className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО ДИЗАЙНЕРА</span><h1>От макета —<br />к живому сценарию.</h1><p>Собирайте варианты на компонентах Dais.<br />Проверяйте взаимодействия и делитесь результатом.</p></div>
+        {canDownload && !standalone && <TemplateUpdate />}
         <div className="gallery-heading"><h2>Ваши прототипы <span>{prototypes.length}</span></h2><span>Каждый вариант — отдельная ссылка</span></div>
         <div className="prototype-grid">{prototypes.map(p => <a className="prototype-card" href={`#/${p.id}`} key={p.id}>
           <div className="card-preview" aria-hidden="true">

@@ -1,0 +1,8 @@
+{
+  "revision": 1,
+  "ui": "1.32.0",
+  "mcp": "0.2.18",
+  "skill": 6,
+  "history": "https://github.com/daisforge/prototype-template/commits/main/",
+  "summary": "Улучшены первый запуск, подсказки для макетов и выбор оформления в режиме правок."
+}
