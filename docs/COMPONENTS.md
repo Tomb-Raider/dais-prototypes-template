@@ -8,7 +8,16 @@
 
 ## TableCanvas и MCP
 
-Для таблицы используй `get_component_props(TableCanvas)`, пример `src/recipes/Collection.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`. Для Canvas.* смотри `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. `npm run mcp:check` проверяет, что ответ содержит `columnConfig` и `rows`. В версии MCP 0.2.10 карточка возвращала свойства фильтров журнала. Если справка расходится с установленными типами, используй типы проекта.
+Для таблицы используй `get_component_props(TableCanvas)`, пример «Инициативы» в `src/recipes/Registry.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`. Для Canvas.* смотри `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. `npm run mcp:check` проверяет, что ответ содержит `columnConfig` и `rows`. В версии MCP 0.2.10 карточка возвращала свойства фильтров журнала. Если справка расходится с установленными типами, используй типы проекта.
+
+### Как устроены «Инициативы»
+
+- [Registry.tsx](../src/recipes/Registry.tsx) связывает поиск, фильтры, выбор, группировку и панель просмотра. Для массовых действий передавай в `rows` уже отфильтрованные записи. Для поиска используй `manualSearching`, для фильтров колонок — `manualFiltering`. «Выбрать всё» работает по переданным строкам.
+- [initiatives.ts](../src/recipes/registry/initiatives.ts) содержит демоданные и общие правила фильтрации и расчёта сумм. Итог и выбор относятся к одной выдаче.
+- [columns.tsx](../src/recipes/registry/columns.tsx) задаёт редакторы, статусы, фильтры заголовков и итоги групп. Правки накапливаются в копии данных. Обновляй только изменённые строки по ID из `onRowsChange`. Применяй фильтры к сохранённым значениям, чтобы редактируемая строка оставалась видна до сохранения.
+
+Если задаёшь `tableConfig.rowSize`, укажи и `default`, и обязательный `showInControl`.
+Вариант `rowSize: { default: 'big', showInControl: false }` задаёт крупный размер без переключателя.
 
 ### Дата, суммы и сортировка
 
@@ -45,6 +54,46 @@ const columns: ColumnConfig<Report>[] = [
 
 Для проверки сортировки кликни по маркеру в заголовке столбца. Сравни порядок нескольких значений после каждого клика для поддерживаемых состояний. Для проверки поиска введи строку в том виде, в котором она видна в таблице, и проверь результат очистки.
 
+### Ввод суммы в форме
+
+У `NumberFormat` второй аргумент `onChange` содержит `formattedValue` для поля и `floatValue`
+для расчётов. Перед сохранением проверь `Number.isFinite(floatValue)`. Ноль допустим,
+если сценарий не задаёт других ограничений. Различай пустое поле и незавершённый ввод
+вроде одиночной запятой. После очистки сбрасывай и текст, и число. Пример — общие поля карточки и окна создания в
+[InitiativeFields.tsx](../src/recipes/registry/InitiativeFields.tsx). Для редактора `inputNumber` в таблице задай `fixedDecimalScale: false`, если одиночная запятая не должна превращаться в ноль.
+
+## Карточка объекта и нижняя панель
+
+[Карточка инициативы](../src/prototypes/initiative/index.tsx) использует [три блока](../src/recipes/blocks.tsx).
+Для белой подложки под `Widget` в `SectionCard` настроен `Card` из DAIS UI. У него сплошной фон,
+вертикальное расположение, ширина 100% и нулевой внутренний отступ. За отступы отвечает `Widget`.
+
+Внутри `ActionBotPanelPage` первым идёт `Layout`, последней — `ActionBotPanel`.
+Окно подтверждения размести рядом с этой обёрткой. На странице с панелью задай у
+`NotificationsProvider` свойство `placement="bottom-right"` и
+`defaultNotificationArgs={{ style: { marginBottom: actionPanelHeight } }}`, чтобы сообщение
+не заслоняло кнопки. Высоту бери из того же файла, что и панель.
+
+## GridDND и аналитические карточки
+
+Начни с `get_chart_guide({})`, затем запроси выбранную карточку и режим, например
+`get_chart_guide({ card: 'TrendCard', mode: 'ends' })`. Для сетки нужен `get_component_props` с именем `GridDND`.
+
+- В [data.ts](../src/prototypes/dashboard/data.ts) один отчёт задаёт данные всех виджетов.
+  Для частей единого итога используй `TrendCard variant="ends"`. Для двух независимых
+  показателей в одной единице подходит `variant="pair"`.
+- В [Charts.tsx](../src/prototypes/dashboard/Charts.tsx) карточки получают `stretch`,
+  контейнер ячейки занимает всю высоту. Размер `type` слота совпадает с `size` карточки,
+  кроме пары `KpiCard size="xs"` в слоте S. Если скрыть одну, оставшаяся займёт весь слот.
+- В [widgets.ts](../src/prototypes/dashboard/widgets.ts) храни стабильные ID, порядок
+  и доступные размеры. В [index.tsx](../src/prototypes/dashboard/index.tsx) ширину области
+  измеряет `ResizeObserver`. При сужении области вычисляй компактные размеры отдельно, чтобы после
+  расширения окна восстановить выбор пользователя.
+- Для перетаскивания в этом примере задано `dragActivationDelay={200}`. Свободное
+  растягивание выключено. В `onItemsChange` обновляй порядок по ID, оставляя настройки
+  скрытых виджетов. Размеры задаёт [меню виджета](../src/prototypes/dashboard/Controls.tsx).
+  При смене числа колонок, порядка или размеров ключ сетки меняется для пересчёта ячеек.
+
 ## Окружение, цвета и размеры
 
 - `src/AppProviders.tsx` подключает светлую тему и PopupProvider для обычного приложения и HTML. Повторная обёртка PopupProvider в прототипах не нужна; ToastProvider добавляется отдельно при использовании toast.
@@ -54,19 +103,35 @@ const columns: ColumnConfig<Report>[] = [
 - В canvas передавай вычисленный цвет через `getTokenValue` из `@daisforge/ui/utils`, а не строку `var(...)`. Вычисляй после применения темы в браузере; при смене темы обновляй значение.
 - Для явной пиксельной высоты TextArea передавай строку с единицей, например height="72px". Не предполагай, что числовой размер любого компонента означает пиксели; сверяй его контракт и результат.
 
-## Состояние в предпросмотре «Телефон»
+## Дополнительный предпросмотр «Телефон»
 
-Редактор открывает отдельный экземпляр текущего прототипа при ширине 390 px. Для фильтра или вкладки, чей выбор должен сохраниться в этом просмотре, используйте `useDemoState` из `src/review/phoneState.ts` с уникальным для экрана ключом. Для порядка, которым управляет сам виджет, пример с `usePhoneValue` и `phoneInitial` есть в `src/prototypes/dashboard/index.tsx`. Размеры и брейкпоинты вычисляйте по новому окну. Состояние остаётся в памяти вкладки.
+Рабочие экраны рассчитаны на ширину от 960 px. Этот режим нужен только по отдельному запросу.
+
+Редактор открывает отдельный экземпляр текущего прототипа при ширине 390 px. Для фильтра или вкладки, чей выбор должен сохраниться в этом просмотре, используйте `useDemoState` из `src/review/phoneState.ts` с уникальным для экрана ключом. В `src/prototypes/dashboard/index.tsx` так передаются месяц, порядок виджетов и их настройки. Размеры и брейкпоинты вычисляйте по новому окну. Состояние остаётся в памяти вкладки.
+
+## Переключатель «Все» и «Мои»
+
+В [«Инициативах»](../src/recipes/Registry.tsx) фильтр по автору собран по примеру [FiltersActions в Storybook](https://daisforge.github.io/dais-ui/?path=/story/композиции-filtersactions--simple-filters-actions-story).
+Передавай в `SegmentProvider` выбранный ID в массиве `selected` и обрабатывай `onChangeSelected`.
+Включи `singleSelectedRequired`, чтобы повторное нажатие оставляло один вариант выбранным.
+Для `SegmentGroup` используй `hasBackground` и `size="xs"`. В `FiltersActions.SegmentItem`
+передавай ID в `value`, текст в `label`, счётчик строкой в `contentRight` (включая «0»).
+Учитывай ширину самого блока фильтров через `FiltersActions.onResize`. При открытии
+`SplitView` эта ширина меняется даже без изменения окна. Если действия не помещаются,
+перенеси их на следующую строку. Для переноса полей используй `mainBlockProps`.
 
 ## Tabs
 
-Управление выбранной вкладкой и клавиатурным индексом задаётся явно. `value` у TabItem предназначен для отображаемого значения рядом с текстом, не используйте его как скрытый ID.
+Управляй выбранной вкладкой и клавиатурным индексом явно. `value` у `TabItem` отображается рядом с текстом.
+Для белой активной вкладки на серой подложке, как в [загрузке файлов](references/file-upload.md),
+задай `view="filled"` группе `Tabs` и `view="secondary"` каждому `TabItem`. В 1.32.0
+`TabItem view="default"` даёт чёрную заливку, а `filled` для самого элемента недопустим.
 
 ```tsx
 const [index, setIndex] = useState(0);
-<Tabs index={index} size="s">
+<Tabs index={index} size="s" view="filled" hasDivider={false}>
   {['Общее', 'Детали'].map((label, itemIndex) => (
-    <TabItem key={label} size="s" itemIndex={itemIndex}
+    <TabItem key={label} size="s" view="secondary" itemIndex={itemIndex}
       onIndexChange={setIndex} selected={index === itemIndex}
       aria-selected={index === itemIndex} onClick={() => setIndex(itemIndex)}>
       {label}

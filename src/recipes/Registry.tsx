@@ -1,157 +1,270 @@
-import { useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import styled from 'styled-components';
 import {
-  addNotification, Badge, BodyS, Button, FiltersActions, Flow, Layout, ModalDF, ModalDFConfirmation,
-  NotificationsProvider, NumberFormat, PageTitle, Select, SplitView, TextField, Widget,
+  addNotification, Badge, BodyS, Button, FiltersActions, Flow, Layout, ModalDFConfirmation,
+  NotificationsProvider, PageTitle, SegmentGroup, SegmentProvider, Select, SplitView, Widget,
 } from '@daisforge/ui';
-import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
+import { TableCanvas, type SortColumn } from '@daisforge/ui/components/TableCanvas';
 import { s } from '@daisforge/ui/constants';
 import { IconTrashOutline } from '@daisforge/ui/icons';
 import { textSecondary } from '@daisforge/ui/tokens';
+import { useDemoState } from '../review/phoneState';
+import { columns } from './registry/columns';
+import { CreateInitiative } from './registry/CreateInitiative';
+import {
+  areas, currentUser, emptyFilters, filterInitiatives, firstFreeNumber, initialRows, money, selectedInView,
+  statusItems, statusViews, totalBudget, type Initiative, type Status,
+} from './registry/initiatives';
 
-type Status = 'draft' | 'review' | 'done' | 'rejected';
-type Initiative = { id: string; name: string; owner: string; status: Status; budget: number };
-
-const STATUS: Record<Status, { text: string; view: 'default' | 'warning' | 'positive' }> = {
-  draft: { text: 'Черновик', view: 'default' },
-  review: { text: 'На согласовании', view: 'warning' },
-  done: { text: 'Согласована', view: 'positive' },
-  rejected: { text: 'Отклонена', view: 'default' },
-};
-const STATUS_ITEMS = (Object.keys(STATUS) as Status[]).map(value => ({ value, label: STATUS[value].text }));
-const INITIAL: Initiative[] = [
-  { id: 'IN-1042', name: 'Единый справочник договоров', owner: 'Орлова А.С.', status: 'review', budget: 4200000 },
-  { id: 'IN-1043', name: 'Автоматизация сверки счетов', owner: 'Титов Д.И.', status: 'done', budget: 1850000 },
-  { id: 'IN-1044', name: 'Отчётность по подразделениям', owner: 'Ким Е.В.', status: 'draft', budget: 960000 },
-];
-const money = (value: number) => `${new Intl.NumberFormat('ru-RU').format(value)} ₽`;
-
-const columns: ColumnConfig<Initiative>[] = [
-  { key: 'id', name: 'Номер', width: 120, sortingType: 'stringSort' },
-  // Фиксированная ширина: колонка с minWidth не сожмётся, когда откроется SplitView.
-  { key: 'name', name: 'Название', width: 340, sortingType: 'stringSort' },
-  // Без valueInRow поиск идёт по коду (draft), а не по тексту в ячейке.
-  { key: 'status', name: 'Статус', width: 190, searching: { valueInRow: row => STATUS[row.status].text }, renderCell: ({ row }) => (
-    <Canvas.Container alignItems="center" padding={12}>
-      <Canvas.Badge text={STATUS[row.status].text} view={STATUS[row.status].view} transparent size="m" />
-    </Canvas.Container>
-  ) },
-  { key: 'budget', name: 'Бюджет, ₽', width: 170, sortingType: 'numberSort',
-    // Число хранится числом: так работают сортировка и выравнивание.
-    contentFormat: { type: 'number', thousandSeparator: ' ', decimalSeparator: ',', alignContent: 'right' } },
-  { key: 'owner', name: 'Автор', width: 200, sortingType: 'stringSort' },
-];
+const narrowScreen = window.matchMedia('(max-width: 767px)');
+function subscribeToWidth(update: () => void) {
+  narrowScreen.addEventListener('change', update);
+  return () => narrowScreen.removeEventListener('change', update);
+}
 
 const Fields = styled.div`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: ${s.x8};
+  --registry-offset: 296px;
+  @media (max-width: 1280px) { --registry-offset: 272px; }
+  @media (max-width: 767px) { --registry-offset: 336px; }
 `;
 
-/** Образец реестра: просмотр, создание, удаление, фильтр и пустые состояния. Правила — docs/DESIGN.md. */
-export function Registry() {
-  const [rows, setRows] = useState(INITIAL);
-  const [status, setStatus] = useState<Status | ''>('');
-  const [query, setQuery] = useState('');
-  const [opened, setOpened] = useState<Initiative | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [name, setName] = useState('');
-  const [budget, setBudget] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const sorting = useState<readonly SortColumn[]>([]);
-  const selection = useState<ReadonlySet<string>>(new Set());
-  const visible = rows.filter(row => !status || row.status === status);
-  // Выбор сбрасывается вместе с фильтром, чтобы массовое действие не задело скрытые строки.
-  const filterBy = (value: Status | '') => { setStatus(value); selection[1](new Set()); };
-  const resetFilters = () => { filterBy(''); setQuery(''); };
-  const closeCreate = () => { setCreating(false); setName(''); setBudget(''); setSubmitted(false); };
-  const create = () => {
-    setSubmitted(true);
-    if (!name.trim() || !budget) return;
-    setRows(prev => [{ id: `IN-${Math.max(1041, ...prev.map(row => Number(row.id.slice(3)))) + 1}`, name: name.trim(), owner: 'Орлова А.С.', status: 'draft', budget: Number(budget.replace(/\s/g, '').replace(',', '.')) }, ...prev]);
-    closeCreate();
-    addNotification({ view: 'positive', title: 'Инициатива создана' });
-  };
-  const remove = () => {
-    const ids = selection[0];
-    setRows(prev => prev.filter(row => !ids.has(row.id)));
-    if (opened && ids.has(opened.id)) setOpened(null);
-    selection[1](new Set());
-    setDeleting(false);
-    addNotification({ view: 'positive', title: `Удалено инициатив: ${ids.size}` });
-  };
+function Details({ row, onClose }: { row: Initiative; onClose: () => void }) {
+  return <Widget containerType="splitView">
+    <Widget.Header title={row.name} subTitle={row.id} onClose={onClose}
+      titleRightSlot={<Badge text={row.status} view={statusViews[row.status]} appearance="transparent" />} />
+    <Widget.Content><Fields>
+      <div><BodyS color={textSecondary}>Направление</BodyS><BodyS>{row.area}</BodyS></div>
+      <div><BodyS color={textSecondary}>Автор</BodyS><BodyS>{row.owner}</BodyS></div>
+      <div><BodyS color={textSecondary}>Бюджет</BodyS><BodyS>{money(row.budget)}</BodyS></div>
+    </Fields></Widget.Content>
+  </Widget>;
+}
 
-  return <NotificationsProvider>
-    <SplitView
-      insidePageLayout
+/** Основной пример TableCanvas. В конкретный экран переноси только нужные ему функции. */
+export function Registry() {
+  const [rows, setRows] = useDemoState('registry.rows', () => structuredClone(initialRows));
+  const [nextNumber, setNextNumber] = useDemoState('registry.nextNumber', () => firstFreeNumber);
+  const [draft, setDraft] = useDemoState<Initiative[] | null>('registry.draft', () => null);
+  const [status, setStatus] = useDemoState('registry.status', () => '');
+  const [mine, setMine] = useDemoState('registry.mine', () => false);
+  const [query, setQuery] = useDemoState('registry.query', () => '');
+  const [filters, setFilters] = useDemoState('registry.filters', () => emptyFilters);
+  const [openedId, setOpenedId] = useDemoState<string | null>('registry.opened', () => null);
+  const [creating, setCreating] = useDemoState('registry.creating', () => false);
+  const [deleting, setDeleting] = useDemoState('registry.deleting', () => false);
+  const [discard, setDiscard] = useState<() => void>();
+  const fullscreen = useState(false);
+  const sorting = useDemoState<readonly SortColumn[]>('registry.sorting', () => []);
+  const grouping = useDemoState<string[]>('registry.grouping', () => []);
+  const selection = useDemoState<ReadonlySet<string>>('registry.selection', () => new Set());
+  const [tableEpoch, setTableEpoch] = useState(0);
+  const compact = useSyncExternalStore(subscribeToWidth, () => narrowScreen.matches);
+  const [narrowFilters, setNarrowFilters] = useState(false);
+  const stackActions = compact || narrowFilters;
+
+  // До сохранения фильтруем по исходным значениям, чтобы строка не исчезла из-под редактора.
+  const matches = useMemo(() => filterInitiatives(rows, query, mine, status, filters), [rows, query, mine, status, filters]);
+  const visible = useMemo(() => {
+    if (!draft) return matches;
+    const ids = new Set(matches.map(row => row.id));
+    return draft.filter(row => ids.has(row.id));
+  }, [draft, matches]);
+  const opened = visible.find(row => row.id === openedId);
+  const selectedIds = selectedInView(visible, selection[0]);
+  const filtered = !!(mine || status || query || filters.name || filters.area.length || filters.owner.length);
+  const clearSelection = () => selection[1](new Set());
+  function clearContext() {
+    clearSelection();
+    setOpenedId(null);
+  }
+  function resetFilters() {
+    clearContext();
+    setStatus('');
+    setMine(false);
+    setQuery('');
+    setFilters(emptyFilters);
+  }
+  function resetDemo() {
+    resetFilters();
+    setRows(structuredClone(initialRows));
+    setNextNumber(firstFreeNumber);
+    grouping[1]([]);
+    sorting[1]([]);
+    setTableEpoch(value => value + 1);
+    addNotification({ view: 'positive', title: 'Исходные данные восстановлены' });
+  }
+  function create(data: Pick<Initiative, 'name' | 'area' | 'budget'>) {
+    const row: Initiative = { ...data, id: `IN-${nextNumber}`, owner: currentUser, status: 'Черновик' };
+    if (filterInitiatives([row], query, mine, status, filters).length) clearSelection();
+    else resetFilters();
+    setNextNumber(nextNumber + 1);
+    setRows([row, ...rows]);
+    setOpenedId(row.id);
+    addNotification({ view: 'positive', title: 'Инициатива создана' });
+  }
+  function changeStatus(value: Status) {
+    if (!selectedIds.size || draft) return;
+    setRows(rows.map(row => selectedIds.has(row.id) ? { ...row, status: value } : row));
+    clearSelection();
+    addNotification({ view: 'positive', title: `Статус изменён на «${value}»` });
+  }
+  function remove() {
+    setDeleting(false);
+    if (!selectedIds.size || draft) return;
+    setRows(rows.filter(row => !selectedIds.has(row.id)));
+    clearSelection();
+    if (openedId && selectedIds.has(openedId)) setOpenedId(null);
+    addNotification({ view: 'positive', title: `Удалено инициатив: ${selectedIds.size}` });
+  }
+  function save(disable: () => void) {
+    if (!draft) return;
+    const invalid = draft.find(row => !row.name?.trim() || !Number.isFinite(row.budget) || !areas.includes(row.area));
+    if (invalid) {
+      if (!visible.includes(invalid)) resetFilters();
+      addNotification({ view: 'negative', title: `Проверьте поля ${invalid.id}` });
+      return;
+    }
+    setRows(draft.map(row => ({ ...row, name: row.name.trim() })));
+    setDraft(null);
+    disable();
+    addNotification({ view: 'positive', title: 'Изменения сохранены' });
+  }
+
+  function cancel(disable: () => void) {
+    const finish = () => { setDraft(null); setDiscard(undefined); disable(); };
+    const changed = draft?.some(({ name, area, budget }, i) =>
+      name !== rows[i].name || area !== rows[i].area || budget !== rows[i].budget);
+    if (changed) setDiscard(() => finish);
+    else finish();
+  }
+
+  const reset = <FiltersActions.ResetAllFiltersButton isVisible={filtered} onClick={resetFilters} />;
+  const demo = <Button size="s" view="secondary" disabled={!!draft} onClick={resetDemo}>Сбросить демо</Button>;
+  return <NotificationsProvider placement="bottom-right">
+    <SplitView insidePageLayout
       mainContent={<Layout
         variant="V1_1"
         headerSlot={<PageTitle title="Инициативы" rightSlot={({ buttonSize }) => (
-          <Button size={buttonSize} view="accent" onClick={() => setCreating(true)}>Создать инициативу</Button>
+          <Button size={buttonSize} view="accent" disabled={!!draft} onClick={() => setCreating(true)}>
+            {compact ? 'Создать' : 'Создать инициативу'}
+          </Button>
         )} />}
         mainSlot={<Fields>
           <FiltersActions
+            // При открытом SplitView ширина таблицы может быть намного меньше ширины окна.
+            onResize={({ containerWidth }) => setNarrowFilters(containerWidth < 720)}
             mainBlock={<>
-              <Select size="s" items={STATUS_ITEMS} value={status} placeholder="Выберите статус"
-                onChange={(value: string) => filterBy(value as Status | '')} />
-              <FiltersActions.ResetAllFiltersButton isVisible={!!status || !!query} onClick={resetFilters} />
+              <SegmentProvider selected={[mine ? 'mine' : 'all']} singleSelectedRequired
+                onChangeSelected={value => { setMine(value === 'mine'); clearContext(); }}>
+                <SegmentGroup hasBackground size="xs" role="group" aria-label="Инициативы по автору"
+                  style={{ marginRight: stackActions ? 0 : s.x4 }}>
+                  <FiltersActions.SegmentItem value="all" label="Все" aria-pressed={!mine}
+                    contentRight={String(rows.length)} />
+                  <FiltersActions.SegmentItem value="mine" label="Мои" aria-pressed={mine}
+                    contentRight={String(rows.filter(row => row.owner === currentUser).length)} />
+                </SegmentGroup>
+              </SegmentProvider>
+              <Select size="s" items={statusItems} value={status} placeholder="Выберите статус"
+                style={stackActions ? { flex: '1 0 176px' } : undefined}
+                onChange={(value: string) => { setStatus(value); clearContext(); }} />
+              {!stackActions && reset}
             </>}
-            mainBlockElementsWidth="240px auto"
+            mainBlockProps={stackActions ? { style: { flexWrap: 'wrap', maxHeight: 'none' } } : undefined}
+            mainBlockElementsWidth={stackActions ? 'max-content auto' : 'max-content 220px auto'}
+            activeButtonsBlock={!stackActions && demo}
           />
-          <TableCanvas rows={visible} columnConfig={columns} tableConfig={{
-            containerStyle: { height: 'max(450px, calc(100vh - 264px))' },
-            highlightActiveType: 'row',
-            searching: { enabled: true, searchQueryState: [query, setQuery], onChange: () => selection[1](new Set()) },
-            sorting: { state: sorting },
-            selecting: { state: selection, rowKeyGetter: row => row.id, showDefault: true },
-            controlBlock: { massActionPanel: { buttons: [{ type: 'button', view: 'negative', text: 'Удалить', onClick: () => setDeleting(true) }] } },
-            // enabled: true — таблица сама покажет состояние, когда после поиска и фильтров не осталось строк.
-            emptyState: rows.length === 0
-              ? { enabled: true, size: 'm', variant: 'no-content', title: 'Инициатив пока нет', subtitle: 'Создайте первую, чтобы она появилась в списке' }
-              : { enabled: true, size: 'm', variant: 'not-found', title: 'Ничего не нашлось', subtitle: 'Измените запрос или сбросьте фильтры',
-                buttons: [{ type: 'button', props: { text: 'Сбросить фильтры', view: 'secondary', onClick: resetFilters } }] },
-            // Клик по чекбоксу тоже приходит сюда: панель открывают только колонки с данными.
-            onCellClicked: (_cell, info) => {
-              if (info.row && columns.some(column => column.key === info.column?.key)) setOpened(info.row as Initiative);
-            },
-          }} />
+          {stackActions && <Flow mainAxisGap={s.x4}>{demo}{reset}</Flow>}
+          <TableCanvas key={tableEpoch} rows={visible} columnConfig={columns}
+            bottomSummaryRows={[{ count: visible.length, budget: totalBudget(visible) }]}
+            tableConfig={{
+              containerStyle: { minWidth: 0, height: stackActions && !compact
+                ? 'max(400px, calc(100dvh - var(--registry-offset) - 56px))'
+                : 'max(400px, calc(100dvh - var(--registry-offset)))' },
+              rowSize: { default: 'big', showInControl: true },
+              rowMarkers: compact ? undefined : { startIndex: 1 },
+              resizableColumn: true,
+              fullScreenEnabled: { state: fullscreen },
+              cellsSelection: { mode: 'range-cell' },
+              cellTransfer: { enabled: true },
+              highlightActiveType: 'row',
+              summaryRows: { showDefault: true, showInControl: true },
+              columnsControl: {
+                enable: true, hiding: true, pinning: true, reorderingAside: true, reorderingHeader: true,
+                disableHiding: ['id'], pinnedDefault: compact ? [] : ['id'],
+              },
+              rowsGrouping: { groupByState: grouping, rowKeyGetter: row => row.id },
+              sorting: { state: sorting },
+              searching: {
+                enabled: true, manualSearching: true, searchQueryState: [query, setQuery],
+                onChange: value => { setQuery(value); clearContext(); },
+              },
+              filtering: {
+                manualFiltering: true,
+                state: [filters, update => { setFilters(update); clearContext(); }],
+                filtersInfo: {
+                  name: { label: 'Название', clearedValue: '' },
+                  area: { label: 'Направление', clearedValue: [] },
+                  owner: { label: 'Автор', clearedValue: [] },
+                },
+              },
+              editing: {
+                defaultEnabled: !!draft, rowKeyGetter: row => row.id,
+                onEnableEditing: enable => { clearContext(); setDraft(structuredClone(rows)); enable(); },
+                onRowsChange: (_, changes) => {
+                  // Обновляем по ID, не заменяя весь набор отфильтрованными строками.
+                  const updates = new Map(changes.rows.map(({ after }) => [after.id, after]));
+                  setDraft(previous => previous?.map(row => {
+                    const next = updates.get(row.id);
+                    return next ? { ...row, name: next.name, area: next.area, budget: next.budget } : row;
+                  }) ?? null);
+                },
+                onCancel: cancel,
+                onSave: save,
+              },
+              selecting: draft ? undefined : { state: selection, rowKeyGetter: row => row.id, showDefault: true },
+              controlBlock: { enableAdaptiveCompress: true, massActionPanel: { size: compact ? 'xs' : 's', buttons: [
+                { type: 'button', view: 'secondary', text: 'Изменить статус',
+                  dropdown: { items: statusItems, onItemSelect: item => changeStatus(item.value as Status) } },
+                { type: 'button', view: 'negative', text: 'Удалить', onClick: () => setDeleting(true) },
+              ] } },
+              emptyState: rows.length === 0
+                ? { enabled: true, size: 'm', variant: 'no-content', title: 'Инициатив пока нет', subtitle: 'Создайте первую, чтобы она появилась в списке' }
+                : { enabled: true, size: 'm', variant: 'not-found', title: 'Ничего не нашлось', subtitle: 'Измените запрос или сбросьте фильтры',
+                  buttons: [{ type: 'button', props: { text: 'Сбросить фильтры', view: 'secondary', onClick: resetFilters } }] },
+              onCellClicked: (_cell, info) => {
+                if (draft || !columns.some(column => column.key === info.column?.key)) return;
+                const row = visible.find(item => item.id === info.row?.id);
+                if (row) {
+                  fullscreen[1](false);
+                  setOpenedId(row.id);
+                }
+              },
+            }} />
         </Fields>}
       />}
       sidebar={{
-        isOpened: !!opened,
-        content: opened && <Widget containerType="splitView">
-          <Widget.Header title={opened.name} subTitle={opened.id} onClose={() => setOpened(null)}
-            titleRightSlot={<Badge text={STATUS[opened.status].text} view={STATUS[opened.status].view} appearance="transparent" />} />
-          <Widget.Content><Fields>
-            <div><BodyS color={textSecondary}>Автор</BodyS><BodyS>{opened.owner}</BodyS></div>
-            <div><BodyS color={textSecondary}>Бюджет</BodyS><BodyS>{money(opened.budget)}</BodyS></div>
-          </Fields></Widget.Content>
-        </Widget>,
+        isOpened: !!opened, isFullScreened: compact && !!opened, minWidthPx: 360,
+        fullScreenedModalDFProps: { onClose: () => setOpenedId(null), closeOnEsc: true },
+        content: opened && <Details row={opened} onClose={() => setOpenedId(null)} />,
       }}
     />
-    <ModalDF opened={creating} onClose={closeCreate} closeOnEsc contentContainerProps={{ css: { width: '480px' } }}>
-      <ModalDF.Main>
-        <ModalDF.Header title="Создание инициативы" />
-        <ModalDF.Content><Fields>
-          <TextField size="s" label="Название" placeholder="Введите название" value={name} required
-            onChange={event => setName(event.target.value)}
-            view={submitted && !name.trim() ? 'negative' : 'default'} leftHelper={submitted && !name.trim() ? 'Обязательное поле' : undefined} />
-          <NumberFormat size="s" label="Бюджет" placeholder="Введите сумму" value={budget} textAfter="₽" required
-            thousandSeparator=" " decimalSeparator="," decimalScale={2}
-            onChange={event => setBudget(event?.target.value ?? '')}
-            view={submitted && !budget ? 'negative' : 'default'} leftHelper={submitted && !budget ? 'Обязательное поле' : undefined} />
-        </Fields></ModalDF.Content>
-        <ModalDF.Footer rightBlock={<Flow mainAxisGap={s.x4}>
-          <Button size="s" view="secondary" onClick={closeCreate}>Отменить</Button>
-          <Button size="s" view="accent" onClick={create}>Создать</Button>
-        </Flow>} />
-      </ModalDF.Main>
-    </ModalDF>
-    {/* Без icon над заголовком остаётся пустое место. */}
+    <CreateInitiative opened={creating} onClose={() => setCreating(false)} onCreate={create} />
+    <ModalDFConfirmation opened={!!discard} onClose={() => setDiscard(undefined)} view="negative" icon={<IconTrashOutline />}
+      content={{
+        header: 'Отменить изменения?', body: 'Несохранённые правки в таблице будут потеряны',
+        mainButton: { text: 'Отменить изменения', view: 'negative', onClick: discard },
+        secondaryButton: { text: 'Продолжить редактирование', onClick: () => setDiscard(undefined) },
+      }} />
     <ModalDFConfirmation opened={deleting} onClose={() => setDeleting(false)} view="negative" icon={<IconTrashOutline />}
       contentContainerProps={{ css: { maxWidth: '500px' } }}
       content={{
-        header: 'Удалить инициативы?', body: 'Восстановить их будет невозможно',
+        header: selectedIds.size === 1 ? 'Удалить инициативу?' : 'Удалить инициативы?',
+        body: selectedIds.size === 1
+          ? `Восстановить инициативу ${[...selectedIds][0]} будет невозможно`
+          : `Выбрано инициатив: ${selectedIds.size}. Восстановить их будет невозможно`,
         mainButton: { text: 'Удалить', view: 'negative', onClick: remove },
         secondaryButton: { text: 'Отменить', onClick: () => setDeleting(false) },
       }} />

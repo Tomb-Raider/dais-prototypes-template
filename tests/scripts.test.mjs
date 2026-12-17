@@ -112,7 +112,7 @@ test('создание варианта не перезаписывает сущ
     assert.deepEqual(fs.readdirSync(path.join(folder, 'src/prototypes')), []);
     assert.equal(run('my-screen', 'Название "с кавычками"').status, 0);
     const file = path.join(folder, 'src/prototypes/my-screen/index.tsx');
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /Collection|TableCanvas/);
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /Registry|TableCanvas/);
     fs.writeFileSync(file, 'user changed');
     assert.equal(run('my-screen').status, 1);
     assert.equal(fs.readFileSync(file, 'utf8'), 'user changed');

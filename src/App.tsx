@@ -2,12 +2,12 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { PrototypeShell } from './PrototypeShell';
 import { PrototypeMenu } from './PrototypeMenu';
 
-type PrototypeModule = { meta: { title: string; description: string; category: string }; default: ComponentType };
+type PrototypeModule = { meta: { title: string; description: string; category: string; order?: number }; default: ComponentType };
 const modules = import.meta.glob<PrototypeModule>('./prototypes/*/index.tsx', { eager: true });
 const previews = import.meta.glob<string>('./prototypes/*/preview.webp', { eager: true, import: 'default' });
 const prototypes = Object.entries(modules).map(([file, module]) => ({
   id: file.split('/')[2], preview: previews[file.replace('index.tsx', 'preview.webp')], ...module,
-}));
+})).sort((a, b) => (a.meta.order ?? Number.MAX_SAFE_INTEGER) - (b.meta.order ?? Number.MAX_SAFE_INTEGER));
 
 export function App() {
   const canDownload = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);

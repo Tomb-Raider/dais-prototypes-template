@@ -10,9 +10,9 @@
 
 | Что | Версия |
 | --- | --- |
-| Дата | 16.12.2026 |
+| Дата | 17.12.2026 |
 | `@daisforge/ui` / `@daisforge/ui-mcp` | 1.32.0 / 0.2.18 |
-| `daisforge/dais-ui`, ветка `develop` | `7f1fcbb86a` |
+| `daisforge/dais-ui`, ветка `develop` | [`26c4d9b5d0`](https://github.com/daisforge/dais-ui/tree/26c4d9b5d0a57b7769d0178ff5a8e06739e30246/packages/docs) |
 | Черновик [dais-ui #194](https://github.com/daisforge/dais-ui/pull/194), страницы шаблонных компонентов | `0a717d8325` |
 
 ## Как файлы собирались
@@ -32,17 +32,53 @@
 | Раздел | Источник | Что решили сами |
 | --- | --- | --- |
 | `DESIGN.md`, 1. Выбор компонента | Индекс компонентов, Storybook | Принцип «сначала шаблонный» |
-| 2. Каркас | `registry`; Storybook и #194: `Layout`, `PageTitle`, `LeftPanel`, `SplitView` | Набор каркасов, когда нужны `Tabs` |
-| 3. Кнопки | `action-buttons-placement`; #194: `ActionBotPanel`, `PageTitle` | «Отправить на согласование» в заголовке, уведомления слева, отступ 16 у удаления |
-| 4. Фильтры и таблица | `registry`, `grouping-entities`; #194: `FiltersActions`; Storybook `TableCanvas` | Из пробных запусков: ширина колонок, чекбокс, сброс выбора, `valueInRow` |
+| 2. Каркас | `registry`, Storybook, `Layout`, `PageTitle`, `LeftPanel` и `SplitView` из #194 | Минимальная ширина окна 960 px, выбор каркаса и вкладок |
+| 3. Кнопки | `action-buttons-placement`, `ActionBotPanel` и `PageTitle` из #194 | «Отправить на согласование» внизу карточки, серый фон до краёв окна, отступ 16 у удаления |
+| 4. Фильтры и таблица | `registry`, `grouping-entities`, `FiltersActions` из #194, Storybook `TableCanvas` | Клик по ячейке с данными открывает `SplitView`, дополнительные поля в «Ещё фильтры», сброс выбора и поиск по `valueInRow` |
 | 5. Создание, сохранение, удаление | `creating-entities`, `saving-data`, редполитика | Длинная форма — на странице |
 | 6. Окна, подсказки, сообщения | `tooltip-popover-popup`, `notification-or-toast`; страницы `Modal` и `Drawer` в `design/organisms` | — |
 | 7. Состояния | `empty-state-templates`, `loading-states`; #194: `EmptyState` | Какие состояния показывать без просьбы |
 | 8. Выбор поля | `combobox-autocomplete-select`; страницы полей в `design/atoms` | — |
-| 9. Нельзя | Ошибки в `Collection.tsx` и пробных запусках | Весь список |
-| `UX_TEXTS.md` | `editorial-policy/*`, `status-model`, `empty-state-templates` | Голубой статус — `accent`, строка «Ничего не выбрано», правдоподобные данные |
+| 9. Нельзя | Ошибки в прежнем примере таблицы и пробных запусках | Весь список |
+| `UX_TEXTS.md` | `editorial-policy/*`, `status-model`, `empty-state-templates` | Голубой статус — `accent` с `appearance="transparent"`, строка «Ничего не выбрано», правдоподобные данные |
 
-Правила из последней колонки в документации не ищите. Меняйте их по решению дизайнеров или по результатам запусков.
+### Решения по вопросам PR № 8
+
+При следующей сверке сохраните решения для шаблона, принятые 16.12.2026.
+
+- У [панели в черновике #194](https://github.com/daisforge/dais-ui/blob/0a717d83259365539c835c1c193e30bfec195ed0/packages/docs/design/organisms/ActionBotPanel/ActionBotPanel.design.mdx#L46-L54) белый фон. На отдельной странице используем светло-серый `backgroundPrimary` до краёв окна. Кнопки выровнены по форме в пределах `PageLayout`. Внутри [редактора версии](references/distribution.md) фон остаётся белым.
+- Для «Отменить» берём `secondary` по [гайду по кнопкам](https://github.com/daisforge/dais-ui/blob/26c4d9b5d0a57b7769d0178ff5a8e06739e30246/packages/docs/design/guides/action-buttons-placement.design.mdx#L98-L107). «Отправить на согласование» в карточке относится к конечным действиям.
+- [Уведомления](https://github.com/daisforge/dais-ui/blob/26c4d9b5d0a57b7769d0178ff5a8e06739e30246/packages/docs/design/guides/notification-or-toast.design.mdx#L65-L71) всегда справа внизу. Гайд указывает отступ 40 px и отмечает пересмотр паттерна. У пакета 1.32.0 в проверенной форме отступ 24 px. На странице с панелью добавляем под уведомлением отступ на высоту панели через `defaultNotificationArgs`.
+- В [черновике FiltersActions](https://github.com/daisforge/dais-ui/blob/0a717d83259365539c835c1c193e30bfec195ed0/packages/docs/design/organisms/FiltersActions/FiltersActions.design.mdx#L231-L237) пять — число полей множественного выбора. До двух переключателей учитываются отдельно. [Скрытые поля](https://github.com/daisforge/dais-ui/blob/0a717d83259365539c835c1c193e30bfec195ed0/packages/docs/design/organisms/FiltersActions/FiltersActions.design.mdx#L422-L426) показываем в Popover без повторения видимых.
+
+## Повторная проверка в Codex, 17.12.2026
+
+Для пяти [заданий PR № 8](https://github.com/daisforge/prototype-template/pull/8) запустили по три независимые сессии.
+Сравнили `main` на `4232b3b` с UI 1.31.0, контрольный `9903563` с UI 1.32.0
+и рабочую версию PR с новыми правилами и примерами на UI 1.32.0.
+Между `main` и контролем менялись только пакеты. У каждого запуска был один запрос и отдельная копия.
+Значения в таблице относятся к первым рабочим версиям до уточнения правил про `rowSize` и `TabItem`.
+
+| Задание | main | Контроль | PR с правилами |
+| --- | --- | --- | --- |
+| Договоры | Таблица, карточка в окне | Список, карточка в окне | Таблица, `SplitView`, подтверждение отмены, уведомление |
+| Обращения | Сетка, период внутри виджета | Сетка, выбор периода в карточках | Сетка и общий фильтр периода |
+| Подразделения | Сразу выбран первый узел | Сразу выбран первый узел | Пустое состояние до выбора, затем таблица сотрудников |
+| Загрузка | Выпадающий список, своя история из строк | Выпадающий список, своя история из строк | `LeftPanel`, загрузка и история в `TableCanvas` |
+| По PNG | Семь процессов, своя иллюстрация | Семь процессов, свои панель и иллюстрация | Семь процессов, штатные панель и иллюстрация, другой цвет активной вкладки |
+| Повторные запуски после ошибок TypeScript | 1 | 1 | 2 |
+
+Все 15 прототипов прошли проверку типов и основной переход в Chromium. Экраны открывали при
+960, 1280 и 1440 px, макет также при 1920 px. Уточнений не было. Одна проба на задание
+показывает различия компоновки, но не подтверждает сокращение числа правок.
+В обоих примерах договоров без правил встретились `isOpen` и «Отмена». В версии с правилами
+эти ошибки не повторились. В [справочник](COMPONENTS.md) добавлены обязательный
+`rowSize.showInControl` и проверенная пара значений `view` для вкладок.
+
+Для GigaCode эти запуски ещё не проведены. Повторите пять заданий в чистых сессиях
+на каждой версии. Отдельно запишите уточнения, исправления после первой проверки типов,
+номера нарушенных пунктов раздела 10 и блоки, собранные вручную при наличии готового компонента.
+Установку профиля и ответ MCP в `tests/pilot-smoke.mjs` проверяйте отдельно от генерации экранов.
 
 ## Как обновить
 
@@ -52,9 +88,9 @@
 
 ```bash
 git fetch origin develop
-git diff --stat 7f1fcbb86a origin/develop -- packages/docs
-git diff 7f1fcbb86a origin/develop -- packages/docs/design/guides packages/docs/editorial-policy
-git log --oneline 7f1fcbb86a..origin/develop -- packages/ui-kit/src/components packages/ui-kit/src/layouts
+git diff --stat 26c4d9b5d0 origin/develop -- packages/docs
+git diff 26c4d9b5d0 origin/develop -- packages/docs/design/guides packages/docs/editorial-policy
+git log --oneline 26c4d9b5d0..origin/develop -- packages/ui-kit/src/components packages/ui-kit/src/layouts
 ```
 
 Проверьте и #194: если он влит, сверьте правила с итоговыми страницами в `packages/docs/design/organisms`. На дату сборки это был невычитанный черновик.
@@ -105,8 +141,8 @@ console.log([...new Set(used)].filter(name => !names.has(name)));
 
 ### 6. Проверить запуском
 
-1. Выполнить `npm run typecheck`, `npm run build`, `npm test`, `npm run mcp:check`, `npm run export:html -- registry`.
-2. Пройти «Реестр» кликами на 1440 и 1280: открыть строку, отметить чекбокс, создать с пустыми полями и с заполненными, удалить, отфильтровать, найти несуществующее, отсортировать.
+1. Выполнить `npm run typecheck`, `npm run build`, `npm test` и `npm run mcp:check`. Проверить [сценарии и экспорт трёх примеров](VALIDATION.md).
+2. На 960, 1280 и 1440 px проверить в «Инициативах» открытие карточки по ячейке, чекбокс, создание с пустыми и заполненными полями, удаление, фильтры, пустой поиск и сортировку.
 3. Дать агенту в новой сессии запрос, которого нет в образцах. В первый раз был такой:
 
    > Сделай прототип для договоров с поставщиками. Список договоров, оттуда открываю договор: поставщик, сумма, срок действия, ответственный, файлы. Реквизиты можно отредактировать и сохранить, а готовый договор отправить на согласование. Ещё нужно уметь завести новый договор и удалить ненужный. Макета нет.
