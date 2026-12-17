@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test tests/scripts.test.mjs",
+    "test": "node --experimental-strip-types --test tests/scripts.test.mjs tests/registry.test.mjs",
     "publish:check": "node scripts/publish.mjs check",
     "publish:setup": "node scripts/publish.mjs setup",
     "publish:wait": "node scripts/publish.mjs wait",

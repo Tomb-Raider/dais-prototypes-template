@@ -1,14 +1,17 @@
-/** Блоки, которых нет в @daisforge/ui 1.32.0. Появится готовый компонент — замените на него. */
+/** Когда в DAIS UI появятся готовые блоки страницы, замени эти заготовки. */
+import type { ComponentPropsWithoutRef } from 'react';
+import { Card } from '@daisforge/ui';
 import styled from 'styled-components';
 import { br, breakP, s } from '@daisforge/ui/constants';
-import { surfaceSolidCard } from '@daisforge/ui/tokens';
+import { backgroundPrimary } from '@daisforge/ui/tokens';
 
 /** Белая карточка раздела: у Widget нет своего фона. Внутрь кладите Widget. */
-export const SectionCard = styled.section`
-  display: flow-root;
-  border-radius: ${br.m};
-  background: ${surfaceSolidCard};
-`;
+export function SectionCard({ style, ...props }: ComponentPropsWithoutRef<'div'>) {
+  return <Card backgroundType="solid" orientation="vertical" {...props}
+    style={{ width: '100%', padding: 0, borderRadius: br.m, ...style }} />;
+}
+
+export const actionPanelHeight = 72;
 
 /** Страница с нижней панелью: прижимает ActionBotPanel к низу окна, даже если содержимого мало. */
 export const ActionBotPanelPage = styled.div`
@@ -21,7 +24,7 @@ export const ActionBotPanelPage = styled.div`
 
 /**
  * Нижняя панель действий: последний элемент внутри ActionBotPanelPage.
- * Отрицательные поля выводят её за отступы PageLayout на всю ширину окна.
+ * Кнопки остаются по сетке формы. За пределами PageLayout продолжается только фон.
  */
 export const ActionBotPanel = styled.div`
   position: sticky;
@@ -31,10 +34,20 @@ export const ActionBotPanel = styled.div`
   align-items: center;
   justify-content: flex-end;
   gap: ${s.x4};
-  height: 72px;
+  height: ${actionPanelHeight}px;
   margin: 0 calc(-1 * ${s.x16}) calc(-1 * ${s.x16});
   padding: ${s.x8} ${s.x16};
-  background: ${surfaceSolidCard};
+  background: ${backgroundPrimary};
+
+  /* Расширяем заливку без изменения ширины страницы и без обрезки меню кнопок. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: 0 0 0 100vw ${backgroundPrimary};
+    clip-path: inset(0 -100vw);
+  }
 
   @media (max-width: ${breakP.l}px) {
     margin: 0 calc(-1 * ${s.x12}) calc(-1 * ${s.x12});
