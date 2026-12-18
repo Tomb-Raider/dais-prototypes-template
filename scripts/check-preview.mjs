@@ -52,6 +52,42 @@ function inspectScreen(slug) {
   return [...screen.querySelectorAll('img,svg,canvas,input,textarea,select,button')].some(visible) ? 'ready' : 'waiting';
 }
 
+// Файл с портом может появиться раньше, чем DevTools начнёт отвечать и откроет вкладку.
+export async function waitForPage(profile, child) {
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  const deadline = AbortSignal.timeout(30_000);
+  let launchError;
+  child.once('error', error => { launchError = error; });
+  let reason = 'нет порта DevTools';
+  while (!deadline.aborted) {
+    if (launchError) throw launchError;
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error('Браузер завершился до открытия вкладки (' + (child.signalCode ?? child.exitCode) + ')');
+    }
+    let port;
+    try {
+      port = fs.readFileSync(portFile, 'utf8').match(/^(\d+)\r?\n/)?.[1];
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    if (port) {
+      try {
+        const signal = AbortSignal.any([deadline, AbortSignal.timeout(12_000)]);
+        const response = await fetch('http://127.0.0.1:' + port + '/json/list', { signal, redirect: 'error' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const tabs = await response.json();
+        const page = tabs.find(tab => tab.type === 'page' && tab.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+        reason = 'нет вкладки';
+      } catch (error) {
+        reason = error.cause?.message ?? error.message;
+      }
+    }
+    await delay(80);
+  }
+  throw new Error('DevTools не готов за 30 секунд: ' + reason);
+}
+
 export async function check(slug, screenshot, scenario) {
   const server = await activePreview();
   if (!server) throw new Error('Запустите npm run dev в папке этого проекта.');
@@ -61,8 +97,6 @@ export async function check(slug, screenshot, scenario) {
   const child = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--remote-debugging-address=127.0.0.1',
     '--remote-debugging-port=0', '--window-size=1440,1000', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
-  let launchError;
-  child.once('error', error => { launchError = error; });
   let socket;
   let nextId = 0;
   const pending = new Map();
@@ -78,15 +112,7 @@ export async function check(slug, screenshot, scenario) {
     });
   }
   try {
-    const launchDeadline = Date.now() + 30_000;
-    const portFile = path.join(profile, 'DevToolsActivePort');
-    while (!fs.existsSync(portFile)) {
-      if (launchError || child.exitCode !== null || Date.now() > launchDeadline) throw new Error('Не удалось запустить браузер: ' + (launchError?.message ?? executable));
-      await delay(80);
-    }
-    const port = fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
-    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(12_000) })).json();
-    socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
+    socket = new WebSocket(await waitForPage(profile, child));
     await once(socket, 'open', { signal: AbortSignal.timeout(12_000) });
     let runtimeError;
     socket.onmessage = event => {
@@ -132,7 +158,10 @@ export async function check(slug, screenshot, scenario) {
     }
     if (child.pid && child.exitCode === null && child.signalCode === null) {
       try { await once(child, 'exit', { signal: AbortSignal.timeout(1500) }); }
-      catch { child.kill(); }
+      catch {
+        child.kill();
+        await once(child, 'exit', { signal: AbortSignal.timeout(3000) });
+      }
     }
     fs.rmSync(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 });
   }
@@ -142,7 +171,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const [slug, flag, ...extra] = process.argv.slice(2);
     if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> | --gallery [--screenshot]');
-    await check(slug === '--gallery' ? null : selectPrototype(root, slug), flag === '--screenshot');
+    const selected = slug === '--gallery' ? null : selectPrototype(root, slug);
+    if (selected) {
+      try {
+        const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
+        const report = checkComponents(root, selected);
+        console.log('DAIS в JSX — ' + (report.components.join(', ') || 'прямых использований не найдено'));
+        printComponentWarnings(report);
+      } catch (error) {
+        console.warn('Не удалось проверить компоненты. ' + error.message);
+      }
+    }
+    await check(selected, flag === '--screenshot');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -54,8 +54,10 @@ export function dependenciesInstalled(project) {
 
 export function workspaceStatus(project, requestedSlug) {
   const prototypes = listPrototypes(project);
-  const marker = readJson(markerPath(project));
-  const lastPrototype = prototypes.includes(marker?.lastPrototype) ? marker.lastPrototype : undefined;
+  const remembered = readJson(markerPath(project))?.lastPrototype;
+  // Сохраняем выбор «Инициатив» после переноса. Свой registry остаётся приоритетным.
+  const storedSlug = remembered === 'registry' && !prototypes.includes('registry') ? 'collection' : remembered;
+  const lastPrototype = prototypes.includes(storedSlug) ? storedSlug : undefined;
   const slug = requestedSlug ?? lastPrototype ?? (prototypes.length === 1 ? prototypes[0] : undefined);
   const current = prototypes.includes(slug) ? slug : undefined;
   return {

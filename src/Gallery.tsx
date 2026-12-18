@@ -1,10 +1,11 @@
 import styled from 'styled-components';
 import {
-  type StepItemProps, BodyM, BodyS, Button, Card, EmptyState, H4, PageTitle, SegmentGroup, SegmentItem, SegmentProvider, Steps,
+  type StepItemProps, BodyM, BodyS, Button, EmptyState, H4, PageTitle, SegmentGroup, SegmentItem, SegmentProvider, Steps,
 } from '@daisforge/ui';
 import { br, breakP, s } from '@daisforge/ui/constants';
 import { IconArrowRight, IconChatOutline, IconClip } from '@daisforge/ui/icons';
-import { backgroundPrimary, shadowDownSoftM, shadowDownSoftS, textAccent, textSecondary } from '@daisforge/ui/tokens';
+import { backgroundPrimary, shadowDownSoftM, textAccent, textSecondary } from '@daisforge/ui/tokens';
+import { SectionCard } from './recipes/blocks';
 
 type Item = { id: string; preview?: string; meta: { title: string; description: string; category: string } };
 
@@ -21,13 +22,6 @@ const indicators: StepItemProps[] = steps.map((_, index) => ({
 const issueUrl = 'https://github.com/daisforge/prototype-template/issues/new?body=' + encodeURIComponent(
   'Опишите проблему без персональных данных и закрытой информации.\n\nШаги для повторения\n1. \n\nЧто ожидали\n\nЧто произошло\n\nБраузер и размер окна\n',
 );
-
-function SectionCard({ children }: { children: React.ReactNode }) {
-  return <Card backgroundType="solid" orientation="vertical"
-    style={{ width: '100%', minHeight: 0, padding: 0, borderRadius: br.m, boxShadow: shadowDownSoftS }}>
-    {children}
-  </Card>;
-}
 
 const Page = styled.main`
   display: grid;
