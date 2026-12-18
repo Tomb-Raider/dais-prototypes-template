@@ -7,12 +7,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
 import { root } from '../scripts/lib.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { createUpdateCheck, templateVersion } from '../scripts/template-version.mjs';
 import { build } from 'vite';
 
 test('повторная настройка сохраняет другие MCP, настройки и пользовательские макеты', async () => {
@@ -172,7 +174,9 @@ test('Vite экспортирует только выбранный модуль
     };
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
-    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'preview-server', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
+    for (const name of ['vite.config.ts', 'index.html', 'src/mark.svg', 'template-version.json',
+      ...['prototypes', 'dev-export', 'preview-server', 'template-version', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`),
+    ]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");
     put('src/prototypes/first/index.tsx', "export default 'SELECTED_SCREEN_MARKER'; export const meta = {};");
@@ -241,4 +245,165 @@ test('GigaCode останавливает setup и update до изменени�
   assert.equal(onlyGit.status, 1);
   assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
+
+test('агент, вкладки и перезапуски Vite используют один ответ GitHub в течение 48 часов', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-updates-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cacheFile = path.join(dir, '.local', 'template-update.json');
+  const interval = 172_800_000;
+  let time = 0;
+  let calls = 0;
+  const request = async () => {
+    calls++;
+    return Response.json({ revision: 2, summary: 'Новые свойства', url: 'https://example.org' });
+  };
+  const start = revision => createUpdateCheck({ revision }, { cacheFile, request, now: () => time });
+  const check = start(1);
+  assert.equal(calls, 0);
+  const a = check();
+  assert.equal(check(), a);
+  const update = { revision: 2, summary: 'Новые свойства' };
+  assert.deepEqual(await a, { update, checkInMs: interval });
+  assert.deepEqual(JSON.parse(fs.readFileSync(cacheFile, 'utf8')), { checkedAt: 0, latest: update });
+  time += 47 * 3_600_000;
+  assert.deepEqual(await check(), { update, checkInMs: 3_600_000 });
+  const restarted = start(1);
+  assert.deepEqual(await restarted(), { update, checkInMs: 3_600_000 });
+  assert.equal((await start(2)()).update, null);
+  time = interval - 1;
+  assert.deepEqual((await restarted()).update, update);
+  assert.equal(calls, 1);
+  time = interval;
+  assert.deepEqual(await restarted(), { update, checkInMs: interval });
+  await check();
+  assert.equal(calls, 2);
+});
+
+test('агент и сервер в разных процессах делят запрос и результат до установки зависимостей', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-shared-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'src/prototypes/example'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/prototypes/example/index.tsx'), '');
+  fs.writeFileSync(path.join(dir, 'template-version.json'), '{"revision":1}');
+  fs.writeFileSync(path.join(dir, 'network.cjs'), `
+    globalThis.fetch = async () => {
+      require('node:fs').appendFileSync('requests', 'X');
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return Response.json({ revision: 2, summary: 'Новое' });
+    };
+  `);
+  fs.writeFileSync(path.join(dir, 'server.mjs'), `
+    import { projectUpdateCheck } from './scripts/template-version.mjs';
+    const check = projectUpdateCheck(process.cwd());
+    console.log(JSON.stringify(await check()));
+  `);
+  async function run(args, enabled = '1') {
+    const { stdout } = await promisify(execFile)(process.execPath, ['--require', './network.cjs', ...args], {
+      cwd: dir, env: { ...process.env, DAIS_CHECK_UPDATES: enabled },
+    });
+    return JSON.parse(stdout);
+  }
+  const status = ['scripts/workspace.mjs', 'status', 'example'];
+  assert.equal((await run(status, '0')).templateUpdate, null);
+  await run(['scripts/workspace.mjs', 'use', 'example']);
+  assert.ok(!fs.existsSync(path.join(dir, 'requests')));
+  const [agent, server] = await Promise.all([run(status), run(['server.mjs'])]);
+  assert.equal(agent.route, '/#/example');
+  assert.deepEqual(agent.templateUpdate, { revision: 2, summary: 'Новое' });
+  assert.deepEqual(server.update, agent.templateUpdate);
+  assert.deepEqual((await run(status)).templateUpdate, agent.templateUpdate);
+  assert.equal(fs.readFileSync(path.join(dir, 'requests'), 'utf8'), 'X');
+});
+
+test('ошибка сети тоже кешируется на двое суток, а повреждённый кеш восстанавливается', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-offline-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cacheFile = path.join(dir, 'template-update.json');
+  fs.writeFileSync(cacheFile, '{');
+  fs.writeFileSync(cacheFile + '.lock', '');
+  fs.utimesSync(cacheFile + '.lock', 1, 1);
+  let calls = 0;
+  const request = async () => {
+    if (++calls === 1) throw new Error('offline');
+    return Response.json({ revision: 3 });
+  };
+  const checkAt = time => createUpdateCheck({ revision: 1 }, { cacheFile, request, now: () => time })();
+  assert.equal((await checkAt(0)).update, null);
+  assert.ok(!fs.existsSync(cacheFile + '.lock'));
+  assert.equal((await checkAt(172_799_999)).update, null);
+  assert.equal(calls, 1);
+  assert.deepEqual((await checkAt(172_800_000)).update, { revision: 3, summary: '' });
+  assert.equal(calls, 2);
+});
+
+test('галерея пропускает старую, текущую и некорректную версии', async () => {
+  for (const response of [
+    () => Response.json({ revision: 1 }),
+    () => Response.json({ revision: 0 }),
+    () => Response.json({ revision: '3' }),
+    () => new Response('', { status: 404 }),
+    () => { throw new Error('offline'); },
+  ]) assert.equal((await createUpdateCheck({ revision: 1 }, { request: response })()).update, null);
+});
+
+test('описание версии совпадает с закреплёнными пакетами и навыком', () => {
+  const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  const info = json('template-version.json');
+  const pkg = json('package.json');
+  assert.equal(info.history, 'https://github.com/daisforge/prototype-template/commits/main/');
+  assert.equal(info.ui, pkg.dependencies['@daisforge/ui']);
+  assert.equal(info.mcp, pkg.devDependencies['@daisforge/ui-mcp']);
+  const skill = fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md'), 'utf8');
+  assert.ok(skill.includes(`version: '${info.skill}'`));
+  assert.ok(Number.isSafeInteger(info.revision) && info.revision > 0);
+});
+
+test('только локальный GET запрашивает публичный файл без данных проекта, проверку можно отключить', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-version-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (...args) => {
+    calls.push(args);
+    return Response.json({ revision: 9999, summary: 'Изменения', history: 'https://example.org/' });
+  });
+  const previous = process.env.DAIS_CHECK_UPDATES;
+  t.after(() => {
+    if (previous === undefined) delete process.env.DAIS_CHECK_UPDATES;
+    else process.env.DAIS_CHECK_UPDATES = previous;
+  });
+  function mount(enabled) {
+    process.env.DAIS_CHECK_UPDATES = enabled;
+    let handler;
+    templateVersion().configureServer({ config: { root: dir }, middlewares: { use(url, callback) {
+      assert.equal(url, '/__dais/version');
+      handler = callback;
+    } } });
+    return async (host, method = 'GET') => {
+      const result = {};
+      await handler({ headers: { host }, method }, {
+        writeHead(status, headers) { Object.assign(result, { status, headers }); return this; },
+        end(body) { if (body) result.data = JSON.parse(body); },
+      });
+      return result;
+    };
+  }
+  assert.equal((await mount('0')('localhost')).data, null);
+  const request = mount('1');
+  assert.equal((await request('localhost.example.org')).status, 403);
+  assert.equal((await request('127.0.0.1', 'POST')).status, 403);
+  assert.equal(calls.length, 0);
+  for (const host of ['localhost:5173', '127.0.0.1:5187', '[::1]']) {
+    const response = await request(host);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['Cache-Control'], 'no-store');
+    assert.deepEqual(response.data.update, { revision: 9999, summary: 'Изменения' });
+    assert.ok(response.data.checkInMs > 0 && response.data.checkInMs <= 172_800_000);
+  }
+  assert.equal(calls.length, 1);
+  const [[url, options]] = calls;
+  assert.equal(url, 'https://raw.githubusercontent.com/daisforge/prototype-template/main/template-version.json');
+  assert.deepEqual(Object.keys(options).sort(), ['redirect', 'signal']);
+  assert.equal(options.redirect, 'error');
 });

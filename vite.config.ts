@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectPrototype } from './scripts/prototypes.mjs';
 import { previewServer } from './scripts/preview-server.mjs';
+import { templateVersion } from './scripts/template-version.mjs';
 import { devExport } from './scripts/dev-export.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -46,7 +47,7 @@ export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
   const slug = offline ? selectPrototype(root, process.env.DAIS_PROTOTYPE) : undefined;
   return {
-    plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [devExport(), previewServer()])],
+    plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [devExport(), previewServer(), templateVersion()])],
     base: './',
     optimizeDeps: { entries: ['index.html'] },
     server: { watch: { ignored: ['**/.local/**', '**/dist-html/**'] } },
