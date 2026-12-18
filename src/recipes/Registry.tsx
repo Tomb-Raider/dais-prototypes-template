@@ -64,7 +64,6 @@ export function Registry() {
   const sorting = useDemoState<readonly SortColumn[]>('registry.sorting', () => []);
   const grouping = useDemoState<string[]>('registry.grouping', () => []);
   const selection = useDemoState<ReadonlySet<string>>('registry.selection', () => new Set());
-  const [tableEpoch, setTableEpoch] = useState(0);
   const compact = useSyncExternalStore(subscribeToWidth, () => narrowScreen.matches);
   const [narrowFilters, setNarrowFilters] = useState(false);
   const stackActions = compact || narrowFilters;
@@ -90,15 +89,6 @@ export function Registry() {
     setMine(false);
     setQuery('');
     setFilters(emptyFilters);
-  }
-  function resetDemo() {
-    resetFilters();
-    setRows(structuredClone(initialRows));
-    setNextNumber(firstFreeNumber);
-    grouping[1]([]);
-    sorting[1]([]);
-    setTableEpoch(value => value + 1);
-    addNotification({ view: 'positive', title: 'Исходные данные восстановлены' });
   }
   function create(data: Pick<Initiative, 'name' | 'area' | 'budget'>) {
     const row: Initiative = { ...data, id: `IN-${nextNumber}`, owner: currentUser, status: 'Черновик' };
@@ -146,20 +136,16 @@ export function Registry() {
   }
 
   const reset = <FiltersActions.ResetAllFiltersButton isVisible={filtered} onClick={resetFilters} />;
-  const demo = <Variant id="registry.reset" component="Button" initial={{ view: 'secondary' }}>
-    {props => <Button size="s" {...props} disabled={!!draft} onClick={resetDemo}>Сбросить демо</Button>}
+  const createButton = <Variant id="registry.create" component="Button" initial={{ view: 'accent' }}>
+    {props => <Button size="s" {...props} disabled={!!draft} onClick={() => setCreating(true)}>
+      {compact ? 'Создать' : 'Создать инициативу'}
+    </Button>}
   </Variant>;
   return <NotificationsProvider placement="bottom-right">
     <SplitView insidePageLayout
       mainContent={<Layout
         variant="V1_1"
-        headerSlot={<PageTitle title="Инициативы" rightSlot={({ buttonSize }) => (
-          <Variant id="registry.create" component="Button" initial={{ view: 'accent' }}>
-            {props => <Button size={buttonSize} {...props} disabled={!!draft} onClick={() => setCreating(true)}>
-              {compact ? 'Создать' : 'Создать инициативу'}
-            </Button>}
-          </Variant>
-        )} />}
+        headerSlot={<PageTitle title="Инициативы" />}
         mainSlot={<Fields>
           <FiltersActions
             // При открытом SplitView ширина таблицы может быть намного меньше ширины окна.
@@ -184,10 +170,10 @@ export function Registry() {
             </>}
             mainBlockProps={stackActions ? { style: { flexWrap: 'wrap', maxHeight: 'none' } } : undefined}
             mainBlockElementsWidth={stackActions ? 'max-content auto' : 'max-content 220px auto'}
-            activeButtonsBlock={!stackActions && demo}
+            activeButtonsBlock={!stackActions && createButton}
           />
-          {stackActions && <Flow mainAxisGap={s.x4}>{demo}{reset}</Flow>}
-          <TableCanvas key={tableEpoch} rows={visible} columnConfig={columns}
+          {stackActions && <Flow mainAxisGap={s.x4}>{createButton}{reset}</Flow>}
+          <TableCanvas rows={visible} columnConfig={columns}
             bottomSummaryRows={[{ count: visible.length, budget: totalBudget(visible) }]}
             tableConfig={{
               containerStyle: { minWidth: 0, height: stackActions && !compact
