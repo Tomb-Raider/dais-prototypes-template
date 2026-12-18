@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 import { execFile, spawnSync } from 'node:child_process';
 import { root } from '../scripts/lib.mjs';
 import { setup } from '../scripts/setup.mjs';
+import { check as checkPreview } from '../scripts/check-preview.mjs';
+import version from '../template-version.json' with { type: 'json' };
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dais smoke '));
 const foreign = path.join(home, 'another workspace');
@@ -97,9 +99,41 @@ try {
   console.log('✓ MCP из пользовательского конфига ответил на get_component(Button).');
 
   const { createServer } = await import('vite');
-  const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  // В браузере проверяем следующий выпуск независимо от состояния main и сети.
+  const server = await createServer({
+    server: { host: '127.0.0.1', port: 0 }, logLevel: 'error',
+    plugins: [{
+      name: 'test-template-update', enforce: 'pre',
+      configureServer({ middlewares }) {
+        middlewares.use('/__dais/version', (_req, res) => {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ revision: version.revision + 1, summary: 'Тестовый выпуск' }));
+        });
+      },
+    }],
+  });
   try {
     await server.listen();
+    await checkPreview(null, false, async () => {
+      const waitFor = async condition => {
+        for (let i = 0; i < 50; i++) {
+          if (condition()) return;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error('Галерея не перешла в ожидаемое состояние ' + condition);
+      };
+      const notice = () => document.querySelector('aside[aria-label="Обновление шаблона"]');
+      await waitFor(() => notice()?.innerText.includes('Тестовый выпуск'));
+      notice().querySelector('summary').click();
+      await waitFor(() => notice().innerText.includes('Обнови DAIS'));
+      notice().querySelector('button').click();
+      await waitFor(() => !notice());
+      if (!document.querySelector('a[href="#/pilot-smoke"]')) throw new Error('Не виден личный прототип');
+      document.querySelector('[aria-pressed="false"]').click();
+      await waitFor(() => document.querySelector('a[href="#/collection"]'));
+    });
+    assert.equal(JSON.parse(node('workspace.mjs', ['status'], foreign)).selectedPrototype, slug);
+    console.log('✓ В галерее видны свои прототипы, примеры и уведомление с инструкцией.');
     const check = (env = process.env) => promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-preview.mjs'), slug], { cwd: foreign, env });
     const previewEnv = { ...process.env };
     if (process.platform === 'win32') {
@@ -130,7 +164,7 @@ try {
     assert.equal(response.headers.get('Content-Disposition'), `attachment; filename="${slug}.html"`);
     const html = await response.text();
     assert.match(html, /Проверка пилота/);
-    assert.doesNotMatch(html, /Скачать HTML|<script[^>]+src=/);
+    assert.doesNotMatch(html, /Скачать HTML|<script[^>]+src=|__dais\/version/);
     console.log('✓ localhost вернул автономный HTML выбранного экрана.');
   } finally { await server.close(); }
 } finally {

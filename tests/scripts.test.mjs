@@ -13,6 +13,7 @@ import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
 import { root } from '../scripts/lib.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { createUpdateCheck, templateVersion } from '../scripts/template-version.mjs';
 import { build } from 'vite';
 
 test('повторная настройка сохраняет другие MCP, настройки и пользовательские макеты', async () => {
@@ -172,7 +173,9 @@ test('Vite экспортирует только выбранный модуль
     };
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
-    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'preview-server', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
+    for (const name of ['vite.config.ts', 'index.html', 'src/mark.svg', 'template-version.json',
+      ...['prototypes', 'dev-export', 'preview-server', 'template-version', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`),
+    ]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");
     put('src/prototypes/first/index.tsx', "export default 'SELECTED_SCREEN_MARKER'; export const meta = {};");
@@ -241,4 +244,84 @@ test('GigaCode останавливает setup и update до изменени�
   assert.equal(onlyGit.status, 1);
   assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
+
+test('проверка обновлений объединяет запросы, учитывает версию и работает без сети', async () => {
+  let now = 0;
+  let calls = 0;
+  const check = createUpdateCheck({ revision: 1 }, async () => {
+    calls++;
+    return Response.json({ revision: 2, summary: 'Новые свойства', url: 'https://example.org' });
+  }, () => now);
+  const a = check();
+  assert.equal(check(), a);
+  assert.deepEqual(await a, { revision: 2, summary: 'Новые свойства' });
+  assert.equal(calls, 1);
+  now += 3600000;
+  await check();
+  assert.equal(calls, 2);
+  for (const response of [
+    () => Response.json({ revision: 1 }),
+    () => Response.json({ revision: 0 }),
+    () => Response.json({ revision: '3' }),
+    () => new Response('', { status: 404 }),
+    () => { throw new Error('offline'); },
+  ]) assert.equal(await createUpdateCheck({ revision: 1 }, response)(), null);
+});
+
+test('описание версии совпадает с закреплёнными пакетами и навыком', () => {
+  const json = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  const info = json('template-version.json');
+  const pkg = json('package.json');
+  assert.equal(info.history, 'https://github.com/daisforge/prototype-template/commits/main/');
+  assert.equal(info.ui, pkg.dependencies['@daisforge/ui']);
+  assert.equal(info.mcp, pkg.devDependencies['@daisforge/ui-mcp']);
+  const skill = fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md'), 'utf8');
+  assert.ok(skill.includes(`version: '${info.skill}'`));
+  assert.ok(Number.isSafeInteger(info.revision) && info.revision > 0);
+});
+
+test('только локальный GET запрашивает публичный файл без данных проекта, проверку можно отключить', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (...args) => {
+    calls.push(args);
+    return Response.json({ revision: 9999, summary: 'Изменения', history: 'https://example.org/' });
+  });
+  const previous = process.env.DAIS_CHECK_UPDATES;
+  t.after(() => {
+    if (previous === undefined) delete process.env.DAIS_CHECK_UPDATES;
+    else process.env.DAIS_CHECK_UPDATES = previous;
+  });
+  function mount(enabled) {
+    process.env.DAIS_CHECK_UPDATES = enabled;
+    let handler;
+    templateVersion().configureServer({ middlewares: { use(url, callback) {
+      assert.equal(url, '/__dais/version');
+      handler = callback;
+    } } });
+    return async (host, method = 'GET') => {
+      const result = {};
+      await handler({ headers: { host }, method }, {
+        writeHead(status, headers) { Object.assign(result, { status, headers }); return this; },
+        end(body) { if (body) result.data = JSON.parse(body); },
+      });
+      return result;
+    };
+  }
+  assert.equal((await mount('0')('localhost')).data, null);
+  const request = mount('1');
+  assert.equal((await request('localhost.example.org')).status, 403);
+  assert.equal((await request('127.0.0.1', 'POST')).status, 403);
+  assert.equal(calls.length, 0);
+  for (const host of ['localhost:5173', '127.0.0.1:5187', '[::1]']) {
+    const response = await request(host);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['Cache-Control'], 'no-store');
+    assert.deepEqual(response.data, { revision: 9999, summary: 'Изменения' });
+  }
+  assert.equal(calls.length, 1);
+  const [[url, options]] = calls;
+  assert.equal(url, 'https://raw.githubusercontent.com/daisforge/prototype-template/main/template-version.json');
+  assert.deepEqual(Object.keys(options).sort(), ['redirect', 'signal']);
+  assert.equal(options.redirect, 'error');
 });

@@ -1,5 +1,6 @@
 import { Avatar, Button, IconButton, PageLayout } from '@daisforge/ui';
 import { IconAppsOutline, IconBellOutline, IconCalendarOutline, IconHelpCircleOutline, IconMessageChatOutline, IconChatOutline, IconChatHumanOutline } from '@daisforge/ui/icons';
+import mark from './mark.svg?inline';
 import { useState } from 'react';
 
 const sections = {
@@ -26,7 +27,7 @@ export function PlatformHeader() {
   }}>
     <PageLayout paddingTop={0} paddingBottom={0} minHeight={0}>
       <div className="platform-bar">
-        <div className="platform-group"><strong className="platform-brand"><i />DAIS</strong>
+        <div className="platform-group"><strong className="platform-brand"><img src={mark} alt="" width="32" height="32" />DAIS</strong>
           <IconButton view="secondary" size="s" aria-label="Сервисы" onClick={() => toggle('Сервисы')}><IconAppsOutline size="s" /></IconButton>
         </div>
         <div className="platform-group platform-center">
