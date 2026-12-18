@@ -17,6 +17,7 @@ import { root, writeLocalFile } from '../scripts/lib.mjs';
 import { installDependencies } from '../scripts/setup.mjs';
 import { syncSkills } from '../scripts/sync-skills.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { waitForPage } from '../scripts/check-preview.mjs';
 import { workspaceStatus } from '../scripts/workspace.mjs';
 import { createUpdateCheck, templateVersion } from '../scripts/template-version.mjs';
 import { build } from 'vite';
@@ -268,6 +269,29 @@ test('GigaCode останавливает setup и update до изменени�
   assert.equal(onlyGit.status, 1);
   assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
+
+test('проверка экрана дожидается вкладки после обрыва соединения с DevTools', async t => {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-devtools-'));
+  t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
+  const child = Object.assign(new EventEmitter(), { exitCode: null, signalCode: null });
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  const url = 'ws://127.0.0.1:9222/devtools/page/1';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async address => {
+    calls.push(address);
+    if (calls.length === 1) throw new TypeError('fetch failed');
+    if (calls.length === 2) return Response.json([]);
+    return Response.json([{ type: 'page', webSocketDebuggerUrl: url }]);
+  });
+  fs.writeFileSync(portFile, '');
+  const page = waitForPage(profile, child);
+  fs.writeFileSync(portFile, '9222\r\n/devtools/browser/1');
+  assert.equal(await page, url);
+  assert.deepEqual(calls, Array(3).fill('http://127.0.0.1:9222/json/list'));
+  child.exitCode = 1;
+  await assert.rejects(waitForPage(profile, child), /Браузер завершился/);
+  assert.equal(calls.length, 3);
 });
 
 test('агент, вкладки и перезапуски Vite используют один ответ GitHub в течение 48 часов', async t => {
