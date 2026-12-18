@@ -2,7 +2,7 @@
 name: dais-prototypes
 description: Настроить локальное прототипирование DAIS UI, собрать экран, продолжить последний вариант, обновить DAIS или скачать автономный HTML.
 metadata:
-  version: '7'
+  version: '8'
 ---
 
 # Прототипирование DAIS UI
