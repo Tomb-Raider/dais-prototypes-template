@@ -45,7 +45,7 @@ export function copyScreen(doc: Document, sourceDoc = document) {
   }
   const scroll: Array<() => void> = [];
   function clone(source: Node, parent: Node) {
-    if (source instanceof origin.Element && source.matches('script,style,noscript,template,iframe,object,embed,.prototype-tools,.review-dialog')) return;
+    if (source instanceof origin.Element && source.matches('script,style,noscript,template,iframe,object,embed,.prototype-tools,.template-update-strip,.review-dialog')) return;
     const target = doc.importNode(source, false);
     if (source instanceof origin.Element) {
       const values = resolved.get(source);

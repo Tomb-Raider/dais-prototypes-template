@@ -298,6 +298,8 @@ h1,h2,h3,p {
   height: var(--global-header-height);
   width: 100%;
 }
+/* Плашка занимает верхнюю часть шапки. Размер области прототипа не меняется. */
+.prototype-shell:has(> .template-update-strip) .platform-bar { padding-top: 32px; }
 .platform-group, .platform-brand {
   display: flex;
   align-items: center;

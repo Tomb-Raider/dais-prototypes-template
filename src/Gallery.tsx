@@ -11,7 +11,7 @@ type Item = { id: string; preview?: string; meta: { title: string; description: 
 
 const steps = [
   { title: 'Откройте чат с ИИ-агентом в проекте', content: 'Выберите любую модель ИИ-агента' },
-  { title: 'Отправьте запрос', content: 'Опишите задачу и/или приложите макет' },
+  { title: 'Отправьте запрос', content: 'Опишите задачу или приложите макет' },
   { title: 'Перейдите по ссылке из чата', content: 'Новый прототип появится в разделе «Ваши прототипы»' },
 ];
 // Крайние индикаторы занимают ширину кружка, средний получает всё место между ними.
@@ -25,6 +25,7 @@ const issueUrl = 'https://github.com/daisforge/prototype-template/issues/new?bod
 
 const Page = styled.main`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: ${s.x12};
   max-width: 1376px;
   margin: 0 auto;
@@ -77,6 +78,9 @@ const TipText = styled.div`
 const List = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  @media (min-width: ${breakP.m}px) {
+    &:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   gap: ${s.x12};
   @media (max-width: ${breakP.l}px) { gap: ${s.x8}; }
   @media (max-width: ${breakP.m - 1}px) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
@@ -141,15 +145,17 @@ function QuickStart() {
 }
 
 type GalleryProps = {
+  children?: React.ReactNode;
   prototypes: Item[];
   examples: Item[];
   showExamples: boolean;
   onShowExamples: (show: boolean) => void;
 };
 
-export function Gallery({ prototypes, examples, showExamples, onShowExamples }: GalleryProps) {
+export function Gallery({ prototypes, examples, showExamples, onShowExamples, children }: GalleryProps) {
   const visible = showExamples ? examples : prototypes;
-  return <Page>
+  return <Page className="gallery">
+    {children}
     <PageTitle title="Как создать прототип" rightSlot={({ buttonSize }) =>
       <Button as="a" size={buttonSize} view="secondary" href={issueUrl} target="_blank" rel="noopener noreferrer"
         title="Откроется публичная форма GitHub Issues" text="Сообщить об ошибке" />} />

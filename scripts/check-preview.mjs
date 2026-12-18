@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { root } from './lib.mjs';
 import { selectPrototype } from './prototypes.mjs';
 import { activePreview } from './preview-server.mjs';
@@ -37,6 +38,7 @@ function browserPath() {
 // Выполняется в документе. Нужен видимый текст или графика именно внутри экрана.
 function inspectScreen(slug) {
   if (document.querySelector('vite-error-overlay, [data-preview-error]')) return 'error';
+  if (slug === null) return [...document.querySelectorAll('main.gallery .prototype-card[href^="#/"]')].some(visible) ? 'ready' : 'loading';
   const screen = document.querySelector('[data-prototype]');
   if (screen?.getAttribute('data-prototype') !== slug) return 'loading';
   function visible(element) {
@@ -50,11 +52,11 @@ function inspectScreen(slug) {
   return [...screen.querySelectorAll('img,svg,canvas,input,textarea,select,button')].some(visible) ? 'ready' : 'waiting';
 }
 
-async function check(slug, screenshot) {
+export async function check(slug, screenshot, scenario) {
   const server = await activePreview();
   if (!server) throw new Error('Запустите npm run dev в папке этого проекта.');
   const executable = browserPath();
-  const url = server.url + '/#/' + slug;
+  const url = server.url + (slug === null ? '/' : '/#/' + slug);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-preview-'));
   const child = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--remote-debugging-address=127.0.0.1',
@@ -111,6 +113,10 @@ async function check(slug, screenshot) {
       if (state === 'waiting') screenDeadline = Math.min(screenDeadline, Date.now() + 8000);
       visibleSince = state === 'ready' ? visibleSince ?? Date.now() : undefined;
     } while (!runtimeError && state !== 'error' && !(visibleSince && Date.now() - visibleSince >= 200) && Date.now() < screenDeadline);
+    if (scenario && state === 'ready' && !runtimeError) {
+      const result = await command('Runtime.evaluate', { expression: '(' + scenario + ')()', awaitPromise: true });
+      if (result.exceptionDetails) runtimeError = result.exceptionDetails.exception?.description ?? result.exceptionDetails.text;
+    }
     if (screenshot || runtimeError || state !== 'ready') {
       const file = path.join(root, '.local', 'preview-last.png');
       const shot = await command('Page.captureScreenshot', { format: 'png' });
@@ -132,20 +138,24 @@ async function check(slug, screenshot) {
   }
 }
 
-try {
-  const [slug, flag, ...extra] = process.argv.slice(2);
-  if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> [--screenshot]');
-  const selected = selectPrototype(root, slug);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
-    const report = checkComponents(root, selected);
-    console.log('DAIS в JSX — ' + (report.components.join(', ') || 'прямых использований не найдено'));
-    printComponentWarnings(report);
+    const [slug, flag, ...extra] = process.argv.slice(2);
+    if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> | --gallery [--screenshot]');
+    const selected = slug === '--gallery' ? null : selectPrototype(root, slug);
+    if (selected) {
+      try {
+        const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
+        const report = checkComponents(root, selected);
+        console.log('DAIS в JSX — ' + (report.components.join(', ') || 'прямых использований не найдено'));
+        printComponentWarnings(report);
+      } catch (error) {
+        console.warn('Не удалось проверить компоненты. ' + error.message);
+      }
+    }
+    await check(selected, flag === '--screenshot');
   } catch (error) {
-    console.warn('Не удалось проверить компоненты. ' + error.message);
+    console.error(error.message);
+    process.exitCode = 1;
   }
-  await check(selected, flag === '--screenshot');
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
 }
