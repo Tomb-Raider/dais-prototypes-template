@@ -142,7 +142,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const [slug, flag, ...extra] = process.argv.slice(2);
     if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> | --gallery [--screenshot]');
-    await check(slug === '--gallery' ? null : selectPrototype(root, slug), flag === '--screenshot');
+    const selected = slug === '--gallery' ? null : selectPrototype(root, slug);
+    if (selected) {
+      try {
+        const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
+        const report = checkComponents(root, selected);
+        console.log('DAIS в JSX — ' + (report.components.join(', ') || 'прямых использований не найдено'));
+        printComponentWarnings(report);
+      } catch (error) {
+        console.warn('Не удалось проверить компоненты. ' + error.message);
+      }
+    }
+    await check(selected, flag === '--screenshot');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

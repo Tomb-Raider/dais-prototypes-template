@@ -54,8 +54,10 @@ export function dependenciesInstalled(project) {
 
 export function workspaceStatus(project, requestedSlug) {
   const prototypes = listPrototypes(project);
-  const marker = readJson(markerPath(project));
-  const lastPrototype = prototypes.includes(marker?.lastPrototype) ? marker.lastPrototype : undefined;
+  const remembered = readJson(markerPath(project))?.lastPrototype;
+  // Сохраняем выбор «Инициатив» после переноса. Свой registry остаётся приоритетным.
+  const storedSlug = remembered === 'registry' && !prototypes.includes('registry') ? 'collection' : remembered;
+  const lastPrototype = prototypes.includes(storedSlug) ? storedSlug : undefined;
   const slug = requestedSlug ?? lastPrototype ?? (prototypes.length === 1 ? prototypes[0] : undefined);
   const current = prototypes.includes(slug) ? slug : undefined;
   return {
@@ -82,8 +84,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (command !== 'status') throw new Error('Использование: node scripts/workspace.mjs status [<slug>] или use <slug>');
     const { activePreview } = await import('./preview-server.mjs');
     const status = workspaceStatus(root, slug);
-    const preview = await activePreview();
-    console.log(JSON.stringify({ ...status, previewUrl: preview?.url ?? null }, null, 2));
+    const { projectUpdateCheck } = await import('./template-version.mjs');
+    const [preview, result] = await Promise.all([
+      activePreview(),
+      command === 'status' ? projectUpdateCheck(root)() : null,
+    ]);
+    console.log(JSON.stringify({
+      ...status, previewUrl: preview?.url ?? null, templateUpdate: result?.update ?? null,
+    }, null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

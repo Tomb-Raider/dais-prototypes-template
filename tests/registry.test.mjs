@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyFilters, filterInitiatives, initialRows, readDraft, selectedInView, totalBudget,
+  areas, emptyDraft, emptyFilters, filterInitiatives, hasCreationChanges, initialRows, readDraft, selectedInView, totalBudget,
 } from '../src/recipes/registry/initiatives.ts';
 
 const allIds = new Set(initialRows.map(row => row.id));
 const search = (query, status = '') => filterInitiatives(initialRows, query, false, status, emptyFilters);
+
+test('выход из создания требует подтверждения только при изменениях в полях', () => {
+  assert.equal(hasCreationChanges(emptyDraft), false);
+  assert.equal(hasCreationChanges({ ...emptyDraft, budget: { formattedValue: '' } }), false);
+  assert.equal(hasCreationChanges({ ...emptyDraft, name: 'Проект' }), true);
+  assert.equal(hasCreationChanges({ ...emptyDraft, area: areas[1] }), true);
+  for (const formattedValue of ['0', ',', '12 345,67']) {
+    assert.equal(hasCreationChanges({ ...emptyDraft, budget: { formattedValue } }), true);
+  }
+});
 
 test('массовое действие охватывает только найденные строки даже при прежнем выборе всех ID', () => {
   for (const [query, status, expected] of [

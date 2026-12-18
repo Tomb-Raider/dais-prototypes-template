@@ -56,4 +56,5 @@ export default function Prototype() {
   }
   console.log(`Создан пустой экран src/prototypes/${slug}/index.tsx. Адрес: /#/${slug}. Галерея подхватит его автоматически.`);
   if (png) console.log(`Исходный PNG: .references/${slug}/source.png. Он не входит в Git и сборки; не импортируйте его в приложение.`);
+  console.log(`Сверьте блоки с docs/DESIGN.md §§1–2. После сборки выполните npm run components:check -- ${slug} и проверьте основной сценарий кликами.`);
 } catch (error) { console.error(error.message); process.exitCode = 1; }

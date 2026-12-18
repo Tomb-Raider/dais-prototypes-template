@@ -168,7 +168,7 @@ export function Registry() {
               <Variant id="registry.author" component="Segment" initial={{ view: 'secondary', hasBackground: true }}>
                 {({ view, hasBackground }) => <SegmentProvider selected={[mine ? 'mine' : 'all']} singleSelectedRequired
                   onChangeSelected={value => { setMine(value === 'mine'); clearContext(); }}>
-                  <SegmentGroup hasBackground={hasBackground} size="xs" selectionMode="single" role="group" aria-label="Инициативы по автору"
+                  <SegmentGroup hasBackground={hasBackground} size="xs" role="group" aria-label="Инициативы по автору"
                     style={{ marginRight: stackActions ? 0 : s.x4 }}>
                     <FiltersActions.SegmentItem view={view} value="all" label="Все" aria-pressed={!mine}
                       contentRight={String(rows.length)} />
