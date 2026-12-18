@@ -107,7 +107,10 @@ try {
       configureServer({ middlewares }) {
         middlewares.use('/__dais/version', (_req, res) => {
           res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ revision: version.revision + 1, summary: 'Тестовый выпуск' }));
+          res.end(JSON.stringify({
+            update: { revision: version.revision + 1, summary: 'Тестовый выпуск' },
+            checkInMs: 86_400_000,
+          }));
         });
       },
     }],

@@ -7,7 +7,7 @@ import { bodyS, surfaceAccentMinor, textAccent, textSecondary } from '@daisforge
 import version from '../template-version.json';
 
 type Update = { revision: number; summary: string };
-const hour = 60 * 60 * 1000;
+const day = 24 * 60 * 60 * 1000;
 // Сохраняем выбор при возврате из прототипа до перезагрузки вкладки.
 let dismissed: number | undefined;
 
@@ -33,15 +33,19 @@ export function TemplateUpdate() {
     const controller = new AbortController();
     let timer: number;
     async function check() {
+      let delay = day;
       try {
         const response = await fetch('/__dais/version', { signal: controller.signal });
-        const value = response.ok ? await response.json() : null;
-        if (!controller.signal.aborted) {
-          setUpdate(Number.isSafeInteger(value?.revision) && value.revision > version.revision
-            && value.revision !== dismissed ? value : null);
+        if (response.ok) {
+          const result = await response.json();
+          if (controller.signal.aborted || !result) return;
+          const { update, checkInMs } = result;
+          setUpdate(update && update.revision > version.revision && update.revision !== dismissed ? update : null);
+          // При повторном открытии галереи ждём только остаток суток.
+          if (Number.isSafeInteger(checkInMs) && checkInMs > 0) delay = checkInMs;
         }
       } catch { /* Галерея доступна и без сети. */ }
-      if (!controller.signal.aborted) timer = window.setTimeout(check, hour);
+      if (!controller.signal.aborted) timer = window.setTimeout(check, delay);
     }
     void check();
     return () => { controller.abort(); clearTimeout(timer); };

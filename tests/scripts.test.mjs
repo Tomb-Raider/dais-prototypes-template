@@ -246,27 +246,65 @@ test('GigaCode останавливает setup и update до изменени�
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
 });
 
-test('проверка обновлений объединяет запросы, учитывает версию и работает без сети', async () => {
-  let now = 0;
+test('вкладки и перезапуски Vite используют один ответ GitHub в течение 24 часов', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-updates-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cacheFile = path.join(dir, '.local', 'template-update.json');
+  const day = 86_400_000;
+  let time = 0;
   let calls = 0;
-  const check = createUpdateCheck({ revision: 1 }, async () => {
+  const request = async () => {
     calls++;
     return Response.json({ revision: 2, summary: 'Новые свойства', url: 'https://example.org' });
-  }, () => now);
+  };
+  const start = revision => createUpdateCheck({ revision }, { cacheFile, request, now: () => time });
+  const check = start(1);
+  assert.equal(calls, 0);
   const a = check();
   assert.equal(check(), a);
-  assert.deepEqual(await a, { revision: 2, summary: 'Новые свойства' });
+  const update = { revision: 2, summary: 'Новые свойства' };
+  assert.deepEqual(await a, { update, checkInMs: day });
+  assert.deepEqual(JSON.parse(fs.readFileSync(cacheFile, 'utf8')), { checkedAt: 0, latest: update });
+  time += 23 * 3_600_000;
+  assert.deepEqual(await check(), { update, checkInMs: 3_600_000 });
+  const restarted = start(1);
+  assert.deepEqual(await restarted(), { update, checkInMs: 3_600_000 });
+  assert.equal((await start(2)()).update, null);
+  time = day - 1;
+  assert.deepEqual((await restarted()).update, update);
   assert.equal(calls, 1);
-  now += 3600000;
+  time = day;
+  assert.deepEqual(await restarted(), { update, checkInMs: day });
   await check();
   assert.equal(calls, 2);
+});
+
+test('ошибка сети тоже кешируется на сутки, а повреждённый кеш восстанавливается', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-offline-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cacheFile = path.join(dir, 'template-update.json');
+  fs.writeFileSync(cacheFile, '{');
+  let calls = 0;
+  const request = async () => {
+    if (++calls === 1) throw new Error('offline');
+    return Response.json({ revision: 3 });
+  };
+  const checkAt = time => createUpdateCheck({ revision: 1 }, { cacheFile, request, now: () => time })();
+  assert.equal((await checkAt(0)).update, null);
+  assert.equal((await checkAt(86_399_999)).update, null);
+  assert.equal(calls, 1);
+  assert.deepEqual((await checkAt(86_400_000)).update, { revision: 3, summary: '' });
+  assert.equal(calls, 2);
+});
+
+test('галерея пропускает старую, текущую и некорректную версии', async () => {
   for (const response of [
     () => Response.json({ revision: 1 }),
     () => Response.json({ revision: 0 }),
     () => Response.json({ revision: '3' }),
     () => new Response('', { status: 404 }),
     () => { throw new Error('offline'); },
-  ]) assert.equal(await createUpdateCheck({ revision: 1 }, response)(), null);
+  ]) assert.equal((await createUpdateCheck({ revision: 1 }, { request: response })()).update, null);
 });
 
 test('описание версии совпадает с закреплёнными пакетами и навыком', () => {
@@ -282,6 +320,8 @@ test('описание версии совпадает с закреплённы
 });
 
 test('только локальный GET запрашивает публичный файл без данных проекта, проверку можно отключить', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-version-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (...args) => {
     calls.push(args);
@@ -295,7 +335,7 @@ test('только локальный GET запрашивает публичн�
   function mount(enabled) {
     process.env.DAIS_CHECK_UPDATES = enabled;
     let handler;
-    templateVersion().configureServer({ middlewares: { use(url, callback) {
+    templateVersion().configureServer({ config: { root: dir }, middlewares: { use(url, callback) {
       assert.equal(url, '/__dais/version');
       handler = callback;
     } } });
@@ -317,7 +357,8 @@ test('только локальный GET запрашивает публичн�
     const response = await request(host);
     assert.equal(response.status, 200);
     assert.equal(response.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(response.data, { revision: 9999, summary: 'Изменения' });
+    assert.deepEqual(response.data.update, { revision: 9999, summary: 'Изменения' });
+    assert.ok(response.data.checkInMs > 0 && response.data.checkInMs <= 86_400_000);
   }
   assert.equal(calls.length, 1);
   const [[url, options]] = calls;
