@@ -135,7 +135,16 @@ async function check(slug, screenshot) {
 try {
   const [slug, flag, ...extra] = process.argv.slice(2);
   if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> [--screenshot]');
-  await check(selectPrototype(root, slug), flag === '--screenshot');
+  const selected = selectPrototype(root, slug);
+  try {
+    const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
+    const report = checkComponents(root, selected);
+    console.log('DAIS в JSX — ' + (report.components.join(', ') || 'прямых использований не найдено'));
+    printComponentWarnings(report);
+  } catch (error) {
+    console.warn('Не удалось проверить компоненты. ' + error.message);
+  }
+  await check(selected, flag === '--screenshot');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

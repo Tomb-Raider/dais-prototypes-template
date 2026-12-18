@@ -13,7 +13,27 @@ import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
 import { root } from '../scripts/lib.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { workspaceStatus } from '../scripts/workspace.mjs';
 import { build } from 'vite';
+
+test('помнит «Инициативы» после переноса, не подменяет явный ID и собственный registry', t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-registry-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const add = slug => {
+    const dir = path.join(project, 'src/prototypes', slug);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.tsx'), '');
+  };
+  fs.mkdirSync(path.join(project, '.local'));
+  fs.writeFileSync(path.join(project, '.local/dais-prototype.json'), '{"lastPrototype":"registry"}');
+  add('dashboard');
+  assert.equal(workspaceStatus(project).lastPrototype, null);
+  add('collection');
+  assert.equal(workspaceStatus(project).route, '/#/collection');
+  assert.equal(workspaceStatus(project, 'registry').selectedPrototype, null);
+  add('registry');
+  assert.equal(workspaceStatus(project).route, '/#/registry');
+});
 
 test('повторная настройка сохраняет другие MCP, настройки и пользовательские макеты', async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-config-test-'));

@@ -88,7 +88,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     syncSkills(root);
     npm(['run', 'mcp:check']);
     console.log(`✓ Проект готов: ${root}`);
-    console.log('Запустите npm run dev и откройте галерею по адресу из вывода Vite. Первый пример — «Инициативы» (/#/registry). Для проверки MCP вызовите get_component(Button) в чате.');
+    console.log('Запустите npm run dev и откройте галерею по адресу из вывода Vite. Первый пример — «Инициативы» (/#/collection). Для проверки MCP вызовите get_component(Button) в чате.');
     return { installed: installRequired };
   } finally {
     fs.rmSync(setupLock, { force: true });

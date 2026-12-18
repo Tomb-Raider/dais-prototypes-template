@@ -42,6 +42,13 @@ export const initialRows: Initiative[] = [
 ];
 
 export const areas = [...new Set(initialRows.map(row => row.area))].sort();
+export const emptyDraft: InitiativeDraft = { name: '', area: areas[0] };
+
+export function hasCreationChanges({ name, area, budget }: InitiativeDraft) {
+  // «0» и незавершённый ввод вроде «,» тоже нужно сохранить при возврате к форме.
+  return name !== emptyDraft.name || area !== emptyDraft.area || !!budget?.formattedValue;
+}
+
 export const owners = [...new Set(initialRows.map(row => row.owner))].sort();
 export const firstFreeNumber = Math.max(...initialRows.map(row => Number(row.id.slice(3)))) + 1;
 type ColumnFilters = { name: string; area: string[]; owner: string[] };

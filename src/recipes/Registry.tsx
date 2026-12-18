@@ -161,9 +161,9 @@ export function Registry() {
                 onChangeSelected={value => { setMine(value === 'mine'); clearContext(); }}>
                 <SegmentGroup hasBackground size="xs" role="group" aria-label="Инициативы по автору"
                   style={{ marginRight: stackActions ? 0 : s.x4 }}>
-                  <FiltersActions.SegmentItem value="all" label="Все" aria-pressed={!mine}
+                  <FiltersActions.SegmentItem value="all" label="Все" view="secondary" aria-pressed={!mine}
                     contentRight={String(rows.length)} />
-                  <FiltersActions.SegmentItem value="mine" label="Мои" aria-pressed={mine}
+                  <FiltersActions.SegmentItem value="mine" label="Мои" view="secondary" aria-pressed={mine}
                     contentRight={String(rows.filter(row => row.owner === currentUser).length)} />
                 </SegmentGroup>
               </SegmentProvider>
