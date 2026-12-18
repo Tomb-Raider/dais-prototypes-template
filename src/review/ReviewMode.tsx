@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createVariantEditor } from './variantEditor';
 import { copyScreen } from './snapshot';
 import { renderPhonePreview } from './phonePreview';
 import { canvasNotes } from './canvasNotes';
@@ -27,10 +28,13 @@ export function ReviewMode({ slug, title, onClose }: Props) {
       copyScreen(doc);
       doc.title = title;
       const canvas = canvasNotes(doc);
-      const closeEditor = mountPravki(win, { slug, title, storage, canvas, onClose,
+      const variants = createVariantEditor(doc);
+      cleanup.current = () => { canvas.dispose(); variants.dispose(); };
+      const closeEditor = mountPravki(win, { slug, title, storage, canvas, variants, onClose,
         renderPhone: (target, signal) => renderPhonePreview(target, slug, signal) });
-      cleanup.current = () => { canvas.dispose(); closeEditor(); };
+      cleanup.current = () => { canvas.dispose(); closeEditor(); variants.dispose(); };
     } catch (error) {
+      cleanup.current?.();
       console.error('Ошибка открытия режима правок', error);
       setFailed(true);
     }

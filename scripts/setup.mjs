@@ -3,6 +3,8 @@
  * Для первого запуска из Storybook: npm run setup -- --client gigacode --skill <путь к SKILL.md>
  */
 import fs from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import path from 'node:path';
 import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -44,6 +46,28 @@ function registerPersonalSkill(target) {
   console.log(`✓ Пользовательский скилл обновлён: ${target}`);
 }
 
+export async function installDependencies(start = spawn) {
+  const started = Date.now();
+  console.log('Устанавливаем зависимости. Это может занять 10 минут или дольше в зависимости от компьютера и сети.');
+  const args = ['ci', '--no-audit', '--no-fund'];
+  // npm_execpath позволяет запускать npm без оболочки, в том числе из npm.cmd.
+  const cli = process.env.npm_execpath;
+  const windows = process.platform === 'win32';
+  const child = cli
+    ? start(process.execPath, [cli, ...args], { cwd: root, stdio: 'inherit' })
+    : start(windows ? 'npm.cmd' : 'npm', args, { cwd: root, stdio: 'inherit', shell: windows });
+  const timer = setInterval(() => {
+    console.log(`Установка зависимостей продолжается. Прошло ${Math.floor((Date.now() - started) / 60000)} мин.`);
+  }, 60000);
+  try {
+    const [code, signal] = await once(child, 'close');
+    if (code !== 0) throw new Error(`Установка npm ci прервана (${signal ?? code}). Проверьте доступ к registry и повторите setup в той же папке.`);
+    console.log(`✓ npm ci завершён за ${Math.round((Date.now() - started) / 1000)} с.`);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
 export async function setup({ client, skill, force, profileDir = homedir() } = {}) {
   if (client === 'gigacode') checkGigaCodePrograms();
   else requireNode();
@@ -74,10 +98,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     if (installRequired) {
       const fingerprint = installFingerprint(root);
       markInstalled(root, null);
-      console.log('Устанавливаем зависимости из package-lock.json. На Windows это может занять несколько минут…');
-      const started = Date.now();
-      npm(['ci', '--no-audit', '--no-fund']);
-      console.log(`✓ npm ci завершён за ${Math.round((Date.now() - started) / 1000)} с.`);
+      await installDependencies();
       npm(['run', 'doctor']);
       markInstalled(root, fingerprint);
     } else {
@@ -88,7 +109,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     syncSkills(root);
     npm(['run', 'mcp:check']);
     console.log(`✓ Проект готов: ${root}`);
-    console.log('Запустите npm run dev и откройте галерею по адресу из вывода Vite. Первый пример — «Инициативы» (/#/collection). Для проверки MCP вызовите get_component(Button) в чате.');
+    console.log('Запустите npm run dev и откройте каталог прототипов по адресу из вывода Vite без # и имени примера. Для проверки MCP вызовите get_component(Button) в чате.');
     return { installed: installRequired };
   } finally {
     fs.rmSync(setupLock, { force: true });

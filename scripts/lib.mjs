@@ -64,6 +64,12 @@ export function readJson(file) {
 }
 
 export function writeLocalFile(file, content) {
+  // При повторном setup не запрашиваем запись в профиль с тем же содержимым.
+  try {
+    if (fs.readFileSync(file, 'utf8') === content) return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = `${file}.${randomUUID()}.tmp`;
   try {

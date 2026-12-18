@@ -372,3 +372,21 @@ h1,h2,h3,p {
 .platform-header button svg { color: #526170; }
 .tools-panel small { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 2px; border-top: 1px solid #e6eaef; color: #526170; font-size: 12px; line-height: 1.4; }
 .tools-panel kbd { padding: 2px 6px; border: 1px solid #dfe5eb; border-radius: 4px; background: #f5f7f9; white-space: nowrap; font-family: inherit; }
+
+.template-update {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: var(--surface-solid-card, white);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+.template-update summary, .template-update a {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-top: 6px;
+}

@@ -8,6 +8,7 @@ import { TableCanvas, type SortColumn } from '@daisforge/ui/components/TableCanv
 import { s } from '@daisforge/ui/constants';
 import { IconTrashOutline } from '@daisforge/ui/icons';
 import { textSecondary } from '@daisforge/ui/tokens';
+import { Variant } from '../review/Variant';
 import { useDemoState } from '../review/phoneState';
 import { columns } from './registry/columns';
 import { CreateInitiative } from './registry/CreateInitiative';
@@ -34,7 +35,10 @@ const Fields = styled.div`
 function Details({ row, onClose }: { row: Initiative; onClose: () => void }) {
   return <Widget containerType="splitView">
     <Widget.Header title={row.name} subTitle={row.id} onClose={onClose}
-      titleRightSlot={<Badge text={row.status} view={statusViews[row.status]} appearance="transparent" />} />
+      titleRightSlot={<Variant id={'registry.status.' + row.id} component="Badge"
+        initial={{ view: statusViews[row.status], appearance: 'transparent' }}>
+        {props => <Badge text={row.status} {...props} />}
+      </Variant>} />
     <Widget.Content><Fields>
       <div><BodyS color={textSecondary}>Направление</BodyS><BodyS>{row.area}</BodyS></div>
       <div><BodyS color={textSecondary}>Автор</BodyS><BodyS>{row.owner}</BodyS></div>
@@ -142,31 +146,37 @@ export function Registry() {
   }
 
   const reset = <FiltersActions.ResetAllFiltersButton isVisible={filtered} onClick={resetFilters} />;
-  const demo = <Button size="s" view="secondary" disabled={!!draft} onClick={resetDemo}>Сбросить демо</Button>;
+  const demo = <Variant id="registry.reset" component="Button" initial={{ view: 'secondary' }}>
+    {props => <Button size="s" {...props} disabled={!!draft} onClick={resetDemo}>Сбросить демо</Button>}
+  </Variant>;
   return <NotificationsProvider placement="bottom-right">
     <SplitView insidePageLayout
       mainContent={<Layout
         variant="V1_1"
         headerSlot={<PageTitle title="Инициативы" rightSlot={({ buttonSize }) => (
-          <Button size={buttonSize} view="accent" disabled={!!draft} onClick={() => setCreating(true)}>
-            {compact ? 'Создать' : 'Создать инициативу'}
-          </Button>
+          <Variant id="registry.create" component="Button" initial={{ view: 'accent' }}>
+            {props => <Button size={buttonSize} {...props} disabled={!!draft} onClick={() => setCreating(true)}>
+              {compact ? 'Создать' : 'Создать инициативу'}
+            </Button>}
+          </Variant>
         )} />}
         mainSlot={<Fields>
           <FiltersActions
             // При открытом SplitView ширина таблицы может быть намного меньше ширины окна.
             onResize={({ containerWidth }) => setNarrowFilters(containerWidth < 720)}
             mainBlock={<>
-              <SegmentProvider selected={[mine ? 'mine' : 'all']} singleSelectedRequired
-                onChangeSelected={value => { setMine(value === 'mine'); clearContext(); }}>
-                <SegmentGroup hasBackground size="xs" role="group" aria-label="Инициативы по автору"
-                  style={{ marginRight: stackActions ? 0 : s.x4 }}>
-                  <FiltersActions.SegmentItem value="all" label="Все" view="secondary" aria-pressed={!mine}
-                    contentRight={String(rows.length)} />
-                  <FiltersActions.SegmentItem value="mine" label="Мои" view="secondary" aria-pressed={mine}
-                    contentRight={String(rows.filter(row => row.owner === currentUser).length)} />
-                </SegmentGroup>
-              </SegmentProvider>
+              <Variant id="registry.author" component="Segment" initial={{ view: 'secondary', hasBackground: true }}>
+                {({ view, hasBackground }) => <SegmentProvider selected={[mine ? 'mine' : 'all']} singleSelectedRequired
+                  onChangeSelected={value => { setMine(value === 'mine'); clearContext(); }}>
+                  <SegmentGroup hasBackground={hasBackground} size="xs" role="group" aria-label="Инициативы по автору"
+                    style={{ marginRight: stackActions ? 0 : s.x4 }}>
+                    <FiltersActions.SegmentItem view={view} value="all" label="Все" aria-pressed={!mine}
+                      contentRight={String(rows.length)} />
+                    <FiltersActions.SegmentItem view={view} value="mine" label="Мои" aria-pressed={mine}
+                      contentRight={String(rows.filter(row => row.owner === currentUser).length)} />
+                  </SegmentGroup>
+                </SegmentProvider>}
+              </Variant>
               <Select size="s" items={statusItems} value={status} placeholder="Выберите статус"
                 style={stackActions ? { flex: '1 0 176px' } : undefined}
                 onChange={(value: string) => { setStatus(value); clearContext(); }} />

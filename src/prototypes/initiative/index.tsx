@@ -6,6 +6,7 @@ import { IconTrashOutline } from '@daisforge/ui/icons';
 import { ActionBotPanel, ActionBotPanelPage, actionPanelNotificationMargin, SectionCard } from '../../recipes/blocks';
 import { InitiativeFields } from '../../recipes/registry/InitiativeFields';
 import { initialRows, readDraft, statusViews, type InitiativeDraft } from '../../recipes/registry/initiatives';
+import { Variant } from '../../review/Variant';
 import { useDemoState } from '../../review/phoneState';
 
 export const meta = {
@@ -62,7 +63,10 @@ export default function Prototype() {
       <PageTitle
         title={draft ? 'Редактирование инициативы' : `Инициатива ${row.id}`}
         showBackButton={!!draft || hasGallery} onBackClick={draft ? cancel : () => { location.hash = '#/'; }}
-        titleSlot={!draft && <Badge text={row.status} appearance="transparent" view={statusViews[row.status]} />} />
+        titleSlot={!draft && <Variant id="initiative.status" component="Badge"
+          initial={{ appearance: 'transparent', view: statusViews[row.status] }}>
+          {props => <Badge text={row.status} {...props} />}
+        </Variant>} />
       <SectionCard role="region" aria-label="Основные сведения">
         <Widget>
           <Widget.Header title="Основные сведения" />
@@ -75,9 +79,13 @@ export default function Prototype() {
         <ActionBotPanel>
           {draft ? <>
             <Button size="s" view="secondary" onClick={cancel}>Отменить</Button>
-            <Button size="s" view="accent" onClick={save}>Сохранить</Button>
+            <Variant id="initiative.save" component="Button" initial={{ view: 'accent' }}>
+              {props => <Button size="s" {...props} onClick={save}>Сохранить</Button>}
+            </Variant>
           </> : <>
-            {!pending && <Button size="s" view="secondary" onClick={() => setDraft(saved)}>Редактировать</Button>}
+            {!pending && <Variant id="initiative.edit" component="Button" initial={{ view: 'secondary' }}>
+              {props => <Button size="s" {...props} onClick={() => setDraft(saved)}>Редактировать</Button>}
+            </Variant>}
             <Button size="s" view={pending ? 'secondary' : 'accent'} onClick={toggleApproval}>
               {pending ? 'Отозвать с согласования' : 'Отправить на согласование'}
             </Button>

@@ -11,7 +11,11 @@ export function syncSkills(projectRoot) {
   for (const name of ['dais-setup', 'dais-prototype', 'dais-publish', 'dais-export-html']) {
     const source = path.join(projectRoot, '.agents/skills', name);
     for (const client of ['.claude', '.gigacode']) {
-      fs.cpSync(source, path.join(projectRoot, client, 'skills', name), { recursive: true });
+      fs.cpSync(source, path.join(projectRoot, client, 'skills', name), {
+        recursive: true,
+        filter: (from, to) => fs.statSync(from).isDirectory() || !fs.existsSync(to) ||
+          !fs.readFileSync(from).equals(fs.readFileSync(to)),
+      });
     }
   }
 }

@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { addNotification, Button, EmptyState, FiltersActions, Layout, NotificationsProvider, PageTitle, Select } from '@daisforge/ui';
 import { GridDND, GridDNDClassNames } from '@daisforge/ui/components/GridDND';
 import { s } from '@daisforge/ui/constants';
+import { Variant } from '../../review/Variant';
 import { useDemoState } from '../../review/phoneState';
 import { Charts } from './Charts';
 import { WidgetMenu, WidgetSettings } from './Controls';
@@ -100,7 +101,9 @@ export default function Prototype() {
     addNotification({ title: 'Исходная сетка восстановлена', view: 'positive' });
   }
   const resetButton = configured && <Button size="s" view="secondary" onClick={reset}>Сбросить сетку</Button>;
-  const settingsButton = <Button size="s" view="secondary" onClick={configure}>Настроить</Button>;
+  const settingsButton = <Variant id="dashboard.configure" component="Button" initial={{ view: 'secondary' }}>
+    {props => <Button size="s" {...props} onClick={configure}>Настроить</Button>}
+  </Variant>;
   const phone = columns === 1;
   // При смене раскладки GridDND должен заново рассчитать высоты. Смена месяца меняет только карточки.
   const gridKey = columns + '-' + layoutKey(items);

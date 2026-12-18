@@ -7,13 +7,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
 import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
-import { root } from '../scripts/lib.mjs';
+import { root, writeLocalFile } from '../scripts/lib.mjs';
+import { installDependencies } from '../scripts/setup.mjs';
+import { syncSkills } from '../scripts/sync-skills.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { waitForPage } from '../scripts/check-preview.mjs';
 import { workspaceStatus } from '../scripts/workspace.mjs';
 import { createUpdateCheck, templateVersion } from '../scripts/template-version.mjs';
 import { build } from 'vite';
@@ -267,6 +271,29 @@ test('GigaCode останавливает setup и update до изменени�
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
 });
 
+test('проверка экрана дожидается вкладки после обрыва соединения с DevTools', async t => {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-devtools-'));
+  t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
+  const child = Object.assign(new EventEmitter(), { exitCode: null, signalCode: null });
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  const url = 'ws://127.0.0.1:9222/devtools/page/1';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async address => {
+    calls.push(address);
+    if (calls.length === 1) throw new TypeError('fetch failed');
+    if (calls.length === 2) return Response.json([]);
+    return Response.json([{ type: 'page', webSocketDebuggerUrl: url }]);
+  });
+  fs.writeFileSync(portFile, '');
+  const page = waitForPage(profile, child);
+  fs.writeFileSync(portFile, '9222\r\n/devtools/browser/1');
+  assert.equal(await page, url);
+  assert.deepEqual(calls, Array(3).fill('http://127.0.0.1:9222/json/list'));
+  child.exitCode = 1;
+  await assert.rejects(waitForPage(profile, child), /Браузер завершился/);
+  assert.equal(calls.length, 3);
+});
+
 test('агент, вкладки и перезапуски Vite используют один ответ GitHub в течение 48 часов', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-updates-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -426,4 +453,56 @@ test('только локальный GET запрашивает публичн�
   assert.equal(url, 'https://raw.githubusercontent.com/daisforge/prototype-template/main/template-version.json');
   assert.deepEqual(Object.keys(options).sort(), ['redirect', 'signal']);
   assert.equal(options.redirect, 'error');
+});
+
+test('повторная запись профиля и синхронизация навыков не трогают неизменённые файлы', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-repeat-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'profile', 'settings.json');
+  fs.cpSync(path.join(root, '.agents/skills'), path.join(dir, '.agents/skills'), { recursive: true });
+  const skill = path.join(dir, '.gigacode/skills/dais-setup/SKILL.md');
+  syncSkills(dir);
+  writeLocalFile(file, '{}');
+  for (const target of [file, skill]) fs.utimesSync(target, 1000000, 1000000);
+  syncSkills(dir);
+  writeLocalFile(file, '{}');
+  for (const target of [file, skill]) assert.equal(fs.statSync(target).mtimeMs, 1000000000);
+  writeLocalFile(file, '{"changed":true}');
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"changed":true}');
+});
+
+test('повторная настройка оставляет настройки и комментарии Codex без изменений', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-codex-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  await writeAgentConfigs(dir);
+  const file = path.join(dir, '.codex/config.toml');
+  const generated = fs.readFileSync(file, 'utf8');
+  for (const original of [generated + '\n# Локальная настройка\nenabled = false\n',
+    '[mcp_servers.dais-ui]\ncommand = "custom-command"\n']) {
+    fs.writeFileSync(file, original);
+    await writeAgentConfigs(dir);
+    assert.equal(fs.readFileSync(file, 'utf8'), original);
+  }
+});
+
+test('npm ci сообщает время раз в минуту и останавливает таймер при выходе', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: 0 });
+  const messages = [];
+  t.mock.method(console, 'log', line => { messages.push(line); });
+  for (const code of [0, 1]) {
+    const child = new EventEmitter();
+    const pending = installDependencies((_cmd, args) => {
+      assert.deepEqual(args.slice(-3), ['ci', '--no-audit', '--no-fund']);
+      return child;
+    });
+    assert.match(messages.at(-1), /10 минут/);
+    t.mock.timers.tick(60_000);
+    assert.match(messages.at(-1), /1 мин/);
+    child.emit('close', code);
+    if (code) await assert.rejects(pending, /npm ci прервана/);
+    else await pending;
+    const finalCount = messages.length;
+    t.mock.timers.tick(60_000);
+    assert.equal(messages.length, finalCount);
+  }
 });
