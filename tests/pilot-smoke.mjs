@@ -15,6 +15,8 @@ const foreign = path.join(home, 'another workspace');
 const slug = 'pilot-smoke';
 const marker = path.join(root, '.local', 'dais-prototype.json');
 const originalMarker = fs.existsSync(marker) ? fs.readFileSync(marker) : undefined;
+const cache = path.join(root, '.local', 'template-update.json');
+const originalCache = fs.existsSync(cache) ? fs.readFileSync(cache) : undefined;
 const variant = path.join(root, 'src', 'prototypes', slug);
 assert.ok(!fs.existsSync(variant), 'Папка для проверки свободна');
 
@@ -78,7 +80,12 @@ try {
 
   node('new-prototype.mjs', [slug, 'Проверка пилота']);
   node('workspace.mjs', ['use', slug]);
+  // Общий ответ следующего выпуска для агента и Vite, без обращения к GitHub.
+  const latest = { revision: version.revision + 1, summary: 'Тестовый выпуск' };
+  fs.writeFileSync(cache, JSON.stringify({ checkedAt: Date.now(), latest }));
+  process.env.DAIS_CHECK_UPDATES = '1';
   const status = JSON.parse(node('workspace.mjs', ['status'], foreign));
+  assert.deepEqual(status.templateUpdate, latest);
   assert.equal(status.selectedPrototype, slug);
   assert.equal(status.route, `/#/${slug}`);
   assert.equal(status.dependenciesReady, true);
@@ -99,24 +106,25 @@ try {
   console.log('✓ MCP из пользовательского конфига ответил на get_component(Button).');
 
   const { createServer } = await import('vite');
-  // В браузере проверяем следующий выпуск независимо от состояния main и сети.
   const server = await createServer({
     server: { host: '127.0.0.1', port: 0 }, logLevel: 'error',
-    plugins: [{
-      name: 'test-template-update', enforce: 'pre',
-      configureServer({ middlewares }) {
-        middlewares.use('/__dais/version', (_req, res) => {
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({
-            update: { revision: version.revision + 1, summary: 'Тестовый выпуск' },
-            checkInMs: 86_400_000,
-          }));
-        });
-      },
-    }],
   });
   try {
     await server.listen();
+    await checkPreview(slug, false, async () => {
+      for (let i = 0; i < 50 && !document.querySelector('.template-update-strip'); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const notice = document.querySelector('.template-update-strip');
+      if (!notice) throw new Error('В прямой ссылке на личный прототип нет уведомления');
+      const screen = document.querySelector('[data-prototype]');
+      const top = screen.getBoundingClientRect().top;
+      notice.querySelector('summary').click();
+      if (!notice.innerText.includes('Тестовый выпуск')) throw new Error('Нет описания выпуска');
+      notice.querySelector('button').click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (notice.isConnected || screen.getBoundingClientRect().top !== top) throw new Error('Плашка изменила макет');
+    });
     await checkPreview(null, false, async () => {
       const waitFor = async condition => {
         for (let i = 0; i < 50; i++) {
@@ -172,6 +180,8 @@ try {
   } finally { await server.close(); }
 } finally {
   fs.rmSync(variant, { recursive: true, force: true });
+  if (originalCache) fs.writeFileSync(cache, originalCache);
+  else fs.rmSync(cache, { force: true });
   if (originalMarker) fs.writeFileSync(marker, originalMarker);
   else fs.rmSync(marker, { force: true });
   fs.rmSync(home, { recursive: true, force: true });

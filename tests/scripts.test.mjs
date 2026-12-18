@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseJsonc } from 'jsonc-parser';
 import { writeAgentConfigs } from '../scripts/write-agent-configs.mjs';
@@ -246,11 +247,11 @@ test('GigaCode останавливает setup и update до изменени�
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
 });
 
-test('вкладки и перезапуски Vite используют один ответ GitHub в течение 24 часов', async t => {
+test('агент, вкладки и перезапуски Vite используют один ответ GitHub в течение 48 часов', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-updates-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const cacheFile = path.join(dir, '.local', 'template-update.json');
-  const day = 86_400_000;
+  const interval = 172_800_000;
   let time = 0;
   let calls = 0;
   const request = async () => {
@@ -263,27 +264,66 @@ test('вкладки и перезапуски Vite используют оди�
   const a = check();
   assert.equal(check(), a);
   const update = { revision: 2, summary: 'Новые свойства' };
-  assert.deepEqual(await a, { update, checkInMs: day });
+  assert.deepEqual(await a, { update, checkInMs: interval });
   assert.deepEqual(JSON.parse(fs.readFileSync(cacheFile, 'utf8')), { checkedAt: 0, latest: update });
-  time += 23 * 3_600_000;
+  time += 47 * 3_600_000;
   assert.deepEqual(await check(), { update, checkInMs: 3_600_000 });
   const restarted = start(1);
   assert.deepEqual(await restarted(), { update, checkInMs: 3_600_000 });
   assert.equal((await start(2)()).update, null);
-  time = day - 1;
+  time = interval - 1;
   assert.deepEqual((await restarted()).update, update);
   assert.equal(calls, 1);
-  time = day;
-  assert.deepEqual(await restarted(), { update, checkInMs: day });
+  time = interval;
+  assert.deepEqual(await restarted(), { update, checkInMs: interval });
   await check();
   assert.equal(calls, 2);
 });
 
-test('ошибка сети тоже кешируется на сутки, а повреждённый кеш восстанавливается', async t => {
+test('агент и сервер в разных процессах делят запрос и результат до установки зависимостей', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-shared-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'src/prototypes/example'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/prototypes/example/index.tsx'), '');
+  fs.writeFileSync(path.join(dir, 'template-version.json'), '{"revision":1}');
+  fs.writeFileSync(path.join(dir, 'network.cjs'), `
+    globalThis.fetch = async () => {
+      require('node:fs').appendFileSync('requests', 'X');
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return Response.json({ revision: 2, summary: 'Новое' });
+    };
+  `);
+  fs.writeFileSync(path.join(dir, 'server.mjs'), `
+    import { projectUpdateCheck } from './scripts/template-version.mjs';
+    const check = projectUpdateCheck(process.cwd());
+    console.log(JSON.stringify(await check()));
+  `);
+  async function run(args, enabled = '1') {
+    const { stdout } = await promisify(execFile)(process.execPath, ['--require', './network.cjs', ...args], {
+      cwd: dir, env: { ...process.env, DAIS_CHECK_UPDATES: enabled },
+    });
+    return JSON.parse(stdout);
+  }
+  const status = ['scripts/workspace.mjs', 'status', 'example'];
+  assert.equal((await run(status, '0')).templateUpdate, null);
+  await run(['scripts/workspace.mjs', 'use', 'example']);
+  assert.ok(!fs.existsSync(path.join(dir, 'requests')));
+  const [agent, server] = await Promise.all([run(status), run(['server.mjs'])]);
+  assert.equal(agent.route, '/#/example');
+  assert.deepEqual(agent.templateUpdate, { revision: 2, summary: 'Новое' });
+  assert.deepEqual(server.update, agent.templateUpdate);
+  assert.deepEqual((await run(status)).templateUpdate, agent.templateUpdate);
+  assert.equal(fs.readFileSync(path.join(dir, 'requests'), 'utf8'), 'X');
+});
+
+test('ошибка сети тоже кешируется на двое суток, а повреждённый кеш восстанавливается', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-offline-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const cacheFile = path.join(dir, 'template-update.json');
   fs.writeFileSync(cacheFile, '{');
+  fs.writeFileSync(cacheFile + '.lock', '');
+  fs.utimesSync(cacheFile + '.lock', 1, 1);
   let calls = 0;
   const request = async () => {
     if (++calls === 1) throw new Error('offline');
@@ -291,9 +331,10 @@ test('ошибка сети тоже кешируется на сутки, а п
   };
   const checkAt = time => createUpdateCheck({ revision: 1 }, { cacheFile, request, now: () => time })();
   assert.equal((await checkAt(0)).update, null);
-  assert.equal((await checkAt(86_399_999)).update, null);
+  assert.ok(!fs.existsSync(cacheFile + '.lock'));
+  assert.equal((await checkAt(172_799_999)).update, null);
   assert.equal(calls, 1);
-  assert.deepEqual((await checkAt(86_400_000)).update, { revision: 3, summary: '' });
+  assert.deepEqual((await checkAt(172_800_000)).update, { revision: 3, summary: '' });
   assert.equal(calls, 2);
 });
 
@@ -358,7 +399,7 @@ test('только локальный GET запрашивает публичн�
     assert.equal(response.status, 200);
     assert.equal(response.headers['Cache-Control'], 'no-store');
     assert.deepEqual(response.data.update, { revision: 9999, summary: 'Изменения' });
-    assert.ok(response.data.checkInMs > 0 && response.data.checkInMs <= 86_400_000);
+    assert.ok(response.data.checkInMs > 0 && response.data.checkInMs <= 172_800_000);
   }
   assert.equal(calls.length, 1);
   const [[url, options]] = calls;

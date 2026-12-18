@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { PrototypeShell } from './PrototypeShell';
 import { Gallery } from './Gallery';
-import { TemplateUpdate } from './TemplateUpdate';
+import { TemplateUpdate, useTemplateUpdate } from './TemplateUpdate';
 import { PrototypeMenu } from './PrototypeMenu';
 
 type PrototypeModule = { meta: { title: string; description: string; category: string }; default: ComponentType };
@@ -23,13 +23,19 @@ export function App() {
   useEffect(() => { const change = () => { setRoute(location.hash.slice(2)); }; addEventListener('hashchange', change); return () => removeEventListener('hashchange', change); }, []);
   const current = prototypes.find(p => p.id === route);
   const [showExamples, setShowExamples] = useState(personal.length === 0 && examples.length > 0);
+  // Встроенный предпросмотр редактора получает только сам макет.
+  const update = useTemplateUpdate(localDev && !(standalone && window.self !== window.top));
+  const notice = localDev && update && <TemplateUpdate compact={Boolean(route)} {...update} />;
   const Screen = current?.default;
-  if (Screen && current) return <PrototypeShell key={route} slug={route} tools={
-    !standalone && location.protocol !== 'file:' && <PrototypeMenu slug={route} title={current.meta.title} canDownload={localDev} />
-  }><Screen /></PrototypeShell>;
-  return <PrototypeShell>{route ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>
+  return <PrototypeShell key={route} slug={current?.id} tools={<>
+    {route && notice}
+    {current && !standalone && location.protocol !== 'file:' &&
+      <PrototypeMenu slug={route} title={current.meta.title} canDownload={localDev} />}
+  </>}>
+    {Screen ? <Screen /> : route
+      ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>
       : <Gallery prototypes={personal} examples={examples} showExamples={showExamples} onShowExamples={setShowExamples}>
-          {localDev && !standalone && <TemplateUpdate />}
+          {notice}
         </Gallery>}
   </PrototypeShell>;
 }
