@@ -5,6 +5,8 @@ import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline
 import { DownloadHtml } from './DownloadHtml';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
+// Нужен только на localhost: в сборку для публикации код не попадает.
+const PixsoActions = import.meta.env.DEV ? lazy(() => import('./pixso/PixsoActions')) : null;
 const hiddenKey = 'dais-prototype-tools-hidden';
 
 function initiallyHidden() {
@@ -60,7 +62,7 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
     } catch { setFeedback('Скопируйте ссылку из адресной строки'); }
   }
   if (hidden) return null;
-  return <div ref={group} className="prototype-tools">
+  return <div ref={group} className="prototype-tools" data-local={canDownload || undefined}>
     <button type="button" ref={trigger} className="tools-trigger"
       aria-label="Действия прототипа" aria-keyshortcuts="Control+P" aria-expanded={open} aria-controls="prototype-actions"
       onClick={() => { setOpen(!open); setFeedback(''); }}>
@@ -79,6 +81,7 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
       </div>
       <span className="tools-feedback" role="status">{feedback}</span>
       {canDownload && <DownloadHtml slug={slug} />}
+      {canDownload && PixsoActions && <Suspense fallback={null}><PixsoActions slug={slug} /></Suspense>}
       <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
     {review && <Suspense fallback={null}><ReviewMode slug={slug} title={title} onClose={() => {

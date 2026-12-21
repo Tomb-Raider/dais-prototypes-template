@@ -327,6 +327,8 @@ h1,h2,h3,p {
   top: 8px;
   right: 8px;
 }
+/* На localhost меню доступно и при открытом окне: иначе такой экран не снять для Pixso. */
+.prototype-tools[data-local] { z-index: 100000; }
 .prototype-tools .tools-trigger { border: 0; background: #d3edff; color: #1473b4; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
 .tools-trigger { animation: tools-hint 1.8s ease-out infinite; }
 @keyframes tools-hint {
