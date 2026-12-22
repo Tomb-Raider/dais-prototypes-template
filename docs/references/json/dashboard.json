@@ -1,0 +1,800 @@
+{
+ "format": "screen-builder/1",
+ "screen": {
+  "name": "Рабочий стол",
+  "width": 1920,
+  "layout": "finai-page",
+  "theme": "light"
+ },
+ "source": {
+  "from": "pixso",
+  "note": "Состав и размеры из макета. Тексты и числа вымышленные. В tableConfig перечислены включённые функции, точные свойства сверяй через MCP",
+  "image": "images/dashboard.png"
+ },
+ "body": [
+  {
+   "type": "component",
+   "name": "FiltersActions",
+   "slots": {
+    "mainBlock": [
+     {
+      "type": "component",
+      "name": "IconButton",
+      "props": {
+       "size": "s",
+       "view": "secondary"
+      },
+      "icons": {
+       "icon": "Plus"
+      },
+      "note": "Добавить рабочий стол"
+     },
+     {
+      "type": "component",
+      "name": "Tabs",
+      "props": {
+       "size": "s",
+       "view": "filled",
+       "itemView": "secondary"
+      },
+      "items": [
+       {
+        "text": "Аналитика по инициативам"
+       },
+       {
+        "text": "Аналитика по продажам"
+       },
+       {
+        "text": "Аналитика по закупкам"
+       },
+       {
+        "text": "Аналитика по срокам"
+       },
+       {
+        "text": "Рабочий стол 2",
+        "active": true,
+        "icon": "DotsVerticalOutline"
+       },
+       {
+        "text": "Ещё"
+       }
+      ]
+     },
+     {
+      "type": "component",
+      "name": "Button",
+      "props": {
+       "size": "s",
+       "view": "secondary"
+      },
+      "text": "Фильтры",
+      "icons": {
+       "left": "SettingsFilter"
+      }
+     }
+    ],
+    "activeButtonsBlock": [
+     {
+      "type": "component",
+      "name": "Button",
+      "props": {
+       "size": "s",
+       "view": "accent"
+      },
+      "text": "Добавить сервис"
+     }
+    ]
+   }
+  },
+  {
+   "type": "stack",
+   "direction": "row",
+   "gap": 16,
+   "name": "GridDND",
+   "width": "fill",
+   "children": [
+    {
+     "type": "stack",
+     "direction": "column",
+     "gap": 16,
+     "width": 608,
+     "children": [
+      {
+       "type": "stack",
+       "direction": "row",
+       "gap": 16,
+       "width": "fill",
+       "children": [
+        {
+         "type": "component",
+         "name": "AnalyticalWidget",
+         "props": {
+          "size": "s"
+         },
+         "card": "KpiCard",
+         "width": 296,
+         "height": 248,
+         "padding": 12,
+         "texts": {
+          "title": "Численность",
+          "subtitle": "План 2027"
+         },
+         "slots": {
+          "rightSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.DotsIconButton",
+            "note": "Меню виджета"
+           }
+          ],
+          "middleSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.Chips",
+            "items": [
+             {
+              "text": "Общая"
+             }
+            ],
+            "note": "Фильтр виджета, открывает список"
+           }
+          ],
+          "contentSlot": [
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 2,
+            "children": [
+             {
+              "type": "component",
+              "name": "H2",
+              "text": "9 999,99"
+             },
+             {
+              "type": "component",
+              "name": "TextS",
+              "text": "чел."
+             }
+            ]
+           },
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 8,
+            "children": [
+             {
+              "type": "component",
+              "name": "TextXS",
+              "text": "к плану 2026"
+             },
+             {
+              "type": "component",
+              "name": "TextS",
+              "text": "-999,99 чел.",
+              "props": {
+               "color": "textPositive",
+               "bold": true
+              }
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "type": "component",
+         "name": "AnalyticalWidget",
+         "props": {
+          "size": "s"
+         },
+         "card": "KpiCard",
+         "width": 296,
+         "height": 248,
+         "padding": 12,
+         "texts": {
+          "title": "Бюджет",
+          "subtitle": "План 2027"
+         },
+         "slots": {
+          "rightSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.DotsIconButton",
+            "note": "Меню виджета"
+           }
+          ],
+          "middleSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.Chips",
+            "items": [
+             {
+              "text": "Подрядчики"
+             }
+            ],
+            "note": "Фильтр виджета, открывает список"
+           }
+          ],
+          "contentSlot": [
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 2,
+            "children": [
+             {
+              "type": "component",
+              "name": "H2",
+              "text": "99 999,99"
+             },
+             {
+              "type": "component",
+              "name": "TextS",
+              "text": "млн"
+             }
+            ]
+           },
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 8,
+            "children": [
+             {
+              "type": "component",
+              "name": "TextXS",
+              "text": "к плану 2026"
+             },
+             {
+              "type": "component",
+              "name": "TextS",
+              "text": "-9 999,99 млн",
+              "props": {
+               "color": "textPositive",
+               "bold": true
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "type": "component",
+       "name": "AnalyticalWidget",
+       "props": {
+        "size": "m"
+       },
+       "card": "TrendCard",
+       "width": 608,
+       "height": 248,
+       "padding": 12,
+       "texts": {
+        "title": "Бюджет по кварталам",
+        "subtitle": "За плановый 2026 год"
+       },
+       "data": {
+        "type": "bar",
+        "unit": "млн руб.",
+        "items": [
+         {
+          "name": "Q1",
+          "value": 37345
+         },
+         {
+          "name": "Q2",
+          "value": 415123
+         },
+         {
+          "name": "Q3",
+          "value": 205143
+         },
+         {
+          "name": "Q4",
+          "value": 175
+         }
+        ]
+       },
+       "slots": {
+        "rightSlot": [
+         {
+          "type": "component",
+          "name": "AnalyticalWidget.DotsIconButton",
+          "note": "Меню виджета"
+         }
+        ],
+        "contentSlot": [
+         {
+          "type": "placeholder",
+          "label": "Столбцы по кварталам",
+          "reason": "График",
+          "width": "fill",
+          "height": 148
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "stack",
+     "direction": "column",
+     "gap": 16,
+     "width": 608,
+     "children": [
+      {
+       "type": "stack",
+       "direction": "row",
+       "gap": 16,
+       "width": "fill",
+       "children": [
+        {
+         "type": "component",
+         "name": "AnalyticalWidget",
+         "props": {
+          "size": "s"
+         },
+         "card": "KpiCard",
+         "width": 296,
+         "height": 248,
+         "padding": 12,
+         "texts": {
+          "title": "У вас на согласовании",
+          "subtitle": "План 2027"
+         },
+         "slots": {
+          "rightSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.DotsIconButton",
+            "note": "Меню виджета"
+           }
+          ],
+          "contentSlot": [
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 2,
+            "children": [
+             {
+              "type": "component",
+              "name": "H2",
+              "text": "999"
+             },
+             {
+              "type": "component",
+              "name": "TextS",
+              "text": "инициатив"
+             }
+            ]
+           },
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 8,
+            "children": [
+             {
+              "type": "component",
+              "name": "TextXS",
+              "text": "Всего 1 497 инициатив"
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "type": "component",
+         "name": "AnalyticalWidget",
+         "props": {
+          "size": "s"
+         },
+         "card": "AnalyticalWidget",
+         "width": 296,
+         "height": 248,
+         "padding": 12,
+         "texts": {
+          "title": "Мои задачи"
+         },
+         "pages": 9,
+         "slots": {
+          "rightSlot": [
+           {
+            "type": "component",
+            "name": "AnalyticalWidget.DotsIconButton",
+            "note": "Меню виджета"
+           }
+          ],
+          "contentSlot": [
+           {
+            "type": "stack",
+            "direction": "column",
+            "gap": 6,
+            "padding": 8,
+            "surface": "outline",
+            "width": "fill",
+            "children": [
+             {
+              "type": "stack",
+              "direction": "row",
+              "gap": 2,
+              "width": "fill",
+              "children": [
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "transparent": true
+                },
+                "text": "Инициативы"
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "accent",
+                 "transparent": true
+                },
+                "text": "10"
+               },
+               {
+                "type": "spacer"
+               },
+               {
+                "type": "component",
+                "name": "BodyXS",
+                "text": "02.09.2026",
+                "props": {
+                 "color": "textNegative"
+                },
+                "icons": {
+                 "left": "FireFill"
+                }
+               }
+              ]
+             },
+             {
+              "type": "component",
+              "name": "BodyXS",
+              "text": "Согласовать инициативу «Название инициативы»",
+              "props": {
+               "bold": true
+              }
+             }
+            ]
+           },
+           {
+            "type": "stack",
+            "direction": "column",
+            "gap": 6,
+            "padding": 8,
+            "surface": "outline",
+            "width": "fill",
+            "children": [
+             {
+              "type": "stack",
+              "direction": "row",
+              "gap": 2,
+              "width": "fill",
+              "children": [
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "transparent": true
+                },
+                "text": "Инициативы"
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "accent",
+                 "transparent": true
+                },
+                "text": "10"
+               },
+               {
+                "type": "spacer"
+               },
+               {
+                "type": "component",
+                "name": "BodyXS",
+                "text": "15.09.2026",
+                "icons": {
+                 "left": "CalendarEventFill"
+                }
+               }
+              ]
+             },
+             {
+              "type": "component",
+              "name": "BodyXS",
+              "text": "Согласовать инициативу «Название инициативы»",
+              "props": {
+               "bold": true
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "type": "component",
+       "name": "AnalyticalWidget",
+       "props": {
+        "size": "m"
+       },
+       "card": "AnalyticalWidget",
+       "width": 608,
+       "height": 248,
+       "padding": 12,
+       "texts": {
+        "title": "Пилоты",
+        "subtitle": "План 2026"
+       },
+       "filter": {
+        "name": "Select",
+        "size": "xs",
+        "value": "Все регионы"
+       },
+       "slots": {
+        "rightSlot": [
+         {
+          "type": "component",
+          "name": "AnalyticalWidget.DotsIconButton",
+          "note": "Меню виджета"
+         }
+        ],
+        "contentSlot": [
+         {
+          "type": "stack",
+          "direction": "column",
+          "gap": 4,
+          "padding": 4,
+          "width": "fill",
+          "children": [
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 4,
+            "width": "fill",
+            "children": [
+             {
+              "type": "stack",
+              "direction": "column",
+              "gap": 4,
+              "padding": 12,
+              "align": "center",
+              "surface": "outline",
+              "width": "fill",
+              "height": 83,
+              "children": [
+               {
+                "type": "component",
+                "name": "BodyS",
+                "text": "9 999",
+                "props": {
+                 "bold": true
+                }
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "accent",
+                 "pilled": true,
+                 "transparent": true
+                },
+                "text": "В работе"
+               },
+               {
+                "type": "component",
+                "name": "BodyXXS",
+                "text": "срочных: 12"
+               }
+              ]
+             },
+             {
+              "type": "stack",
+              "direction": "column",
+              "gap": 4,
+              "padding": 12,
+              "align": "center",
+              "surface": "outline",
+              "width": "fill",
+              "height": 83,
+              "children": [
+               {
+                "type": "component",
+                "name": "BodyS",
+                "text": "999 999",
+                "props": {
+                 "bold": true
+                }
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "positive",
+                 "pilled": true,
+                 "transparent": true
+                },
+                "text": "Запущено"
+               },
+               {
+                "type": "component",
+                "name": "BodyXXS",
+                "text": "срочных: 4"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "stack",
+            "direction": "row",
+            "gap": 4,
+            "width": "fill",
+            "children": [
+             {
+              "type": "stack",
+              "direction": "column",
+              "gap": 4,
+              "padding": 12,
+              "align": "center",
+              "surface": "outline",
+              "width": "fill",
+              "height": 83,
+              "children": [
+               {
+                "type": "component",
+                "name": "BodyS",
+                "text": "9 999",
+                "props": {
+                 "bold": true
+                }
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "warning",
+                 "pilled": true,
+                 "transparent": true
+                },
+                "text": "На согласовании"
+               },
+               {
+                "type": "component",
+                "name": "BodyXXS",
+                "text": "срочных: 76"
+               }
+              ]
+             },
+             {
+              "type": "stack",
+              "direction": "column",
+              "gap": 4,
+              "padding": 12,
+              "align": "center",
+              "surface": "outline",
+              "width": "fill",
+              "height": 83,
+              "children": [
+               {
+                "type": "component",
+                "name": "BodyS",
+                "text": "999 999",
+                "props": {
+                 "bold": true
+                }
+               },
+               {
+                "type": "component",
+                "name": "Badge",
+                "props": {
+                 "size": "xs",
+                 "view": "default",
+                 "pilled": true,
+                 "transparent": true
+                },
+                "text": "Завершено"
+               },
+               {
+                "type": "component",
+                "name": "BodyXXS",
+                "text": "срочных: 34"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "component",
+     "name": "AnalyticalWidget",
+     "props": {
+      "size": "l"
+     },
+     "card": "AnalyticalWidget",
+     "width": 608,
+     "height": 512,
+     "padding": 12,
+     "texts": {
+      "title": "Ключевые даты",
+      "subtitle": "План 2027"
+     },
+     "slots": {
+      "rightSlot": [
+       {
+        "type": "component",
+        "name": "AnalyticalWidget.DotsIconButton",
+        "note": "Меню виджета"
+       }
+      ],
+      "contentSlot": [
+       {
+        "type": "component",
+        "name": "Steps",
+        "props": {
+         "size": "s",
+         "orientation": "vertical"
+        },
+        "items": [
+         {
+          "text": "Сбор предложений",
+          "content": "9-11 сентября",
+          "status": "active"
+         },
+         {
+          "text": "Подготовка писем",
+          "content": "3 октября",
+          "status": "inactive"
+         },
+         {
+          "text": "Рассмотрение планов подразделений",
+          "content": "10-21 октября",
+          "status": "inactive"
+         },
+         {
+          "text": "Защита на комиссии",
+          "content": "31 октября - 11 ноября",
+          "status": "inactive"
+         },
+         {
+          "text": "Утверждение планов",
+          "content": "21 ноября",
+          "status": "inactive"
+         },
+         {
+          "text": "Публикация итогов",
+          "content": "12 декабря",
+          "status": "inactive"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

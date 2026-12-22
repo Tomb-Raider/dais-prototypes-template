@@ -1,0 +1,457 @@
+{
+ "format": "screen-builder/1",
+ "screen": {
+  "name": "Объекты продукта",
+  "width": 1920,
+  "layout": "finai-page",
+  "theme": "light"
+ },
+ "source": {
+  "from": "pixso",
+  "note": "Состав и размеры из макета. Тексты и числа вымышленные. В tableConfig перечислены включённые функции, точные свойства сверяй через MCP",
+  "image": "images/objects.png"
+ },
+ "body": [
+  {
+   "type": "component",
+   "name": "Breadcrumbs",
+   "props": {
+    "size": "m"
+   },
+   "items": [
+    "Главная",
+    "Продукт 123",
+    "Объекты",
+    "Группа 1",
+    "Прикладная область 1"
+   ]
+  },
+  {
+   "type": "component",
+   "name": "FiltersActions",
+   "slots": {
+    "mainBlock": [
+     {
+      "type": "component",
+      "name": "Tabs",
+      "props": {
+       "size": "s",
+       "view": "filled",
+       "itemView": "secondary"
+      },
+      "items": [
+       {
+        "text": "Прикладная область",
+        "icon": "CardsOrderCenterHorizOutline"
+       },
+       {
+        "text": "Объекты",
+        "icon": "ObjectsSymbolsOutline",
+        "active": true
+       },
+       {
+        "text": "Дистрибутив",
+        "icon": "CatalogOutline"
+       },
+       {
+        "text": "Транспорт",
+        "icon": "MailTrayOutline"
+       },
+       {
+        "text": "Подписки",
+        "icon": "WhiteboardOutline"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "type": "stack",
+   "direction": "row",
+   "gap": 24,
+   "width": "fill",
+   "children": [
+    {
+     "type": "component",
+     "name": "LeftPanel",
+     "width": 360,
+     "slots": {
+      "expandedContent": [
+       {
+        "type": "component",
+        "name": "Widget",
+        "slots": {
+         "content": [
+          {
+           "type": "stack",
+           "direction": "row",
+           "gap": 8,
+           "width": "fill",
+           "children": [
+            {
+             "type": "component",
+             "name": "TextFieldSearch",
+             "props": {
+              "size": "s"
+             },
+             "width": "fill",
+             "texts": {
+              "placeholder": "Поиск"
+             }
+            },
+            {
+             "type": "component",
+             "name": "IconButton",
+             "props": {
+              "size": "s",
+              "view": "clear"
+             },
+             "icons": {
+              "icon": "ArrowBarDown"
+             },
+             "note": "Свернуть панель, иконка повёрнута влево"
+            }
+           ]
+          },
+          {
+           "type": "component",
+           "name": "Tree",
+           "props": {
+            "size": "l"
+           },
+           "items": [
+            {
+             "text": "Прикладная область",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 1",
+             "level": 0,
+             "expanded": true
+            },
+            {
+             "text": "Проектная область 1",
+             "level": 1
+            },
+            {
+             "text": "Проектная область 2",
+             "level": 1,
+             "selected": true
+            },
+            {
+             "text": "Тип объектов 1",
+             "level": 2
+            },
+            {
+             "text": "Тип объектов 2",
+             "level": 2
+            },
+            {
+             "text": "Прикладная область 2",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 3",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 4",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 5",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 6",
+             "level": 0
+            },
+            {
+             "text": "Прикладная область 7",
+             "level": 0
+            }
+           ]
+          },
+          {
+           "type": "component",
+           "name": "Pagination",
+           "props": {
+            "size": "xs",
+            "view": "compact"
+           },
+           "pageCount": 15
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "stack",
+     "direction": "column",
+     "gap": 16,
+     "padding": 16,
+     "surface": "SectionCard",
+     "width": "fill",
+     "children": [
+      {
+       "type": "component",
+       "name": "BlockTitle",
+       "props": {
+        "titleSize": "H3"
+       },
+       "texts": {
+        "title": "Проектная область 2"
+       },
+       "slots": {
+        "topSlot": [
+         {
+          "type": "component",
+          "name": "Badge",
+          "props": {
+           "size": "m",
+           "view": "default",
+           "transparent": true
+          },
+          "text": "Обновил: Иванов И.И."
+         },
+         {
+          "type": "component",
+          "name": "Badge",
+          "props": {
+           "size": "m",
+           "view": "default",
+           "transparent": true
+          },
+          "text": "Дата изменения: 03.06.2025, 09:00"
+         },
+         {
+          "type": "component",
+          "name": "Chip",
+          "props": {
+           "size": "xs",
+           "view": "accent"
+          },
+          "text": "Описание",
+          "icons": {
+           "right": "InfoCircleFill"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "table",
+       "name": "TableCanvas",
+       "width": "fill",
+       "tableConfig": {
+        "rowSize": "big",
+        "rowHeight": 56,
+        "headerRowHeight": 32,
+        "selecting": {
+         "enabled": true
+        },
+        "rightSidebarConfig": {
+         "enabled": true
+        },
+        "columnsControl": {
+         "enable": true
+        },
+        "pagination": {
+         "enabled": true,
+         "pageSize": 50,
+         "pageCount": 15
+        },
+        "subRows": {
+         "enabled": true
+        }
+       },
+       "columnConfig": [
+        {
+         "key": "name",
+         "name": "Название объекта / Версии объекта"
+        },
+        {
+         "key": "links",
+         "name": "Связи",
+         "width": 80,
+         "renderCell": {
+          "type": "component",
+          "name": "IconButton",
+          "props": {
+           "size": "xs",
+           "view": "secondary",
+           "pilled": true
+          },
+          "icons": {
+           "icon": "OpenOutline"
+          }
+         }
+        },
+        {
+         "key": "stands",
+         "name": "Стенды",
+         "width": 290,
+         "renderCell": {
+          "type": "component",
+          "name": "Badge",
+          "props": {
+           "size": "l",
+           "pilled": true,
+           "transparent": true
+          },
+          "items": [
+           {
+            "text": "DEV",
+            "view": "positive"
+           },
+           {
+            "text": "TEST",
+            "view": "positive"
+           },
+           {
+            "text": "STAGE",
+            "view": "positive"
+           },
+           {
+            "text": "PREPROD",
+            "view": "negative"
+           },
+           {
+            "text": "PROD",
+            "view": "negative"
+           }
+          ]
+         }
+        },
+        {
+         "key": "version",
+         "name": "Версия",
+         "width": 120
+        },
+        {
+         "key": "type",
+         "name": "Тип",
+         "width": 200
+        }
+       ],
+       "rows": [
+        {
+         "name": "Объект 1",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 2",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 3",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 3, версия 1",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "v1",
+         "type": "Тип объекта",
+         "level": 1
+        },
+        {
+         "name": "Объект 3, версия 2",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "v2",
+         "type": "Тип объекта",
+         "level": 1
+        },
+        {
+         "name": "Объект 3, версия 3",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "v3",
+         "type": "Тип объекта",
+         "level": 1
+        },
+        {
+         "name": "Объект 3, версия 4",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "v4",
+         "type": "Тип объекта",
+         "level": 1
+        },
+        {
+         "name": "Объект 4",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 5",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 6",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 7",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 8",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 9",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 10",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        },
+        {
+         "name": "Объект 11",
+         "links": "",
+         "stands": "DEV TEST STAGE PREPROD PROD",
+         "version": "",
+         "type": "Тип объекта"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
