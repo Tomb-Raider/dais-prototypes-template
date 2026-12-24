@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { IconDownload } from '@daisforge/ui/icons';
 import { Button } from '@daisforge/ui';
+import { textSecondary } from '@daisforge/ui/tokens';
 
-export function DownloadHtml({ slug }: { slug: string }) {
+export function DownloadHtml({ slug, onMessage }: { slug: string; onMessage: (message: string) => void }) {
   const [building, setBuilding] = useState(false);
-  const [message, setMessage] = useState('');
 
   async function download() {
     setBuilding(true);
-    setMessage('');
+    onMessage('');
     try {
       const response = await fetch(`/__dais/export/${encodeURIComponent(slug)}`, { method: 'POST' });
       if (response.status === 409) {
-        setMessage('Уже готовится другой HTML. Повторите чуть позже.');
+        onMessage('Уже готовится другой HTML. Повторите чуть позже.');
         return;
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -23,17 +23,14 @@ export function DownloadHtml({ slug }: { slug: string }) {
       link.download = `${slug}.html`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      onMessage('Файл скачан');
     } catch {
-      setMessage('Не удалось собрать HTML. Подробности в терминале проекта.');
+      onMessage('Не удалось собрать HTML. Подробности в терминале проекта.');
     } finally {
       setBuilding(false);
     }
   }
 
-  return <>
-    <Button stretching="filled" className="tools-download" contentLeft={<IconDownload size="xs" />} size="s" view="accent" disabled={building} onClick={download}>
-      {building ? 'Готовим HTML…' : 'Скачать HTML'}
-    </Button>
-    <div className="tools-feedback" role="status">{message}</div>
-  </>;
+  return <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" disabled={building} onClick={download}
+    contentLeft={<IconDownload size="xs" color={textSecondary} />} text={building ? 'Готовим HTML…' : 'Скачать HTML'} />;
 }

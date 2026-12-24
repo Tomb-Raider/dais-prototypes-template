@@ -6,7 +6,7 @@ import { DownloadHtml } from './DownloadHtml';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
 // Нужен только на localhost: в сборку для публикации код не попадает.
-const PixsoActions = import.meta.env.DEV ? lazy(() => import('./pixso/PixsoActions')) : null;
+const PixsoAction = import.meta.env.DEV ? lazy(() => import('./pixso/PixsoAction')) : null;
 const hiddenKey = 'dais-prototype-tools-hidden';
 
 function initiallyHidden() {
@@ -76,12 +76,15 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
           contentLeft={<IconEditOutline size="xs" color={textSecondary} />} text="Режим правок" />
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={copy}
           contentLeft={<IconCopyOutline size="xs" color={textSecondary} />} text="Скопировать ссылку" />
+        {canDownload && PixsoAction && <Suspense fallback={null}><PixsoAction kind="copy" slug={slug} onMessage={setFeedback} /></Suspense>}
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
           contentLeft={<IconEyeClosedOutline size="xs" color={textSecondary} />} text="Скрыть шестерёнку" />
       </div>
+      {canDownload && <div className="tools-list tools-downloads" role="group" aria-label="Скачать">
+        <DownloadHtml slug={slug} onMessage={setFeedback} />
+        {PixsoAction && <Suspense fallback={null}><PixsoAction kind="file" slug={slug} onMessage={setFeedback} /></Suspense>}
+      </div>}
       <span className="tools-feedback" role="status">{feedback}</span>
-      {canDownload && <DownloadHtml slug={slug} />}
-      {canDownload && PixsoActions && <Suspense fallback={null}><PixsoActions slug={slug} /></Suspense>}
       <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
     {review && <Suspense fallback={null}><ReviewMode slug={slug} title={title} onClose={() => {

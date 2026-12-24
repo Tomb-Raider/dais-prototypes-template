@@ -359,7 +359,7 @@ h1,h2,h3,p {
   text-align: left;
 }
 .tools-list .tools-action:is(:hover, :focus-visible) { background: #edf2f6; }
-.tools-panel .tools-download { width: 100%; }
+.tools-downloads { padding-top: 8px; border-top: 1px solid #e6eaef; }
 .tools-feedback { padding-inline: 8px; font-size: 13px; }
 .tools-panel[hidden], .tools-panel [role="status"]:empty { display: none; }
 .platform-detail { position: absolute; top: 100%; right: 32px; }
