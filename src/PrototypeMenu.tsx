@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
-import { DownloadHtml } from './DownloadHtml';
+import { PrototypeDownloads } from './PrototypeDownloads';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
 // Нужен только на localhost: в сборку для публикации код не попадает.
@@ -81,7 +81,7 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
           contentLeft={<IconEyeClosedOutline size="xs" color={textSecondary} />} text="Скрыть шестерёнку" />
       </div>
       {canDownload && <div className="tools-list tools-downloads" role="group" aria-label="Скачать">
-        <DownloadHtml slug={slug} onMessage={setFeedback} />
+        <PrototypeDownloads slug={slug} onMessage={setFeedback} />
         {PixsoAction && <Suspense fallback={null}><PixsoAction kind="file" slug={slug} onMessage={setFeedback} /></Suspense>}
       </div>}
       <span className="tools-feedback" role="status">{feedback}</span>
