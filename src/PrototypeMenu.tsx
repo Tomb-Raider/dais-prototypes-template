@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
-import { DownloadHtml } from './DownloadHtml';
+import { PrototypeDownloads } from './PrototypeDownloads';
+import { watchPasswordFields } from './pixso/passwords';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
+// Нужен только на localhost: в сборку для публикации код не попадает.
+const PixsoAction = import.meta.env.DEV ? lazy(() => import('./pixso/PixsoAction')) : null;
 const hiddenKey = 'dais-prototype-tools-hidden';
 
 function initiallyHidden() {
@@ -17,6 +20,9 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
   const [review, setReview] = useState(false);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(initiallyHidden);
+  useLayoutEffect(() => {
+    if (import.meta.env.DEV && canDownload) return watchPasswordFields();
+  }, [canDownload]);
   useEffect(() => {
     try { sessionStorage.setItem(hiddenKey, hidden ? '1' : '0'); } catch { /* Работает и с отключённым хранилищем. */ }
   }, [hidden]);
@@ -60,7 +66,7 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
     } catch { setFeedback('Скопируйте ссылку из адресной строки'); }
   }
   if (hidden) return null;
-  return <div ref={group} className="prototype-tools">
+  return <div ref={group} className="prototype-tools" data-local={canDownload || undefined}>
     <button type="button" ref={trigger} className="tools-trigger"
       aria-label="Действия прототипа" aria-keyshortcuts="Control+P" aria-expanded={open} aria-controls="prototype-actions"
       onClick={() => { setOpen(!open); setFeedback(''); }}>
@@ -74,11 +80,15 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
           contentLeft={<IconEditOutline size="xs" color={textSecondary} />} text="Режим правок" />
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={copy}
           contentLeft={<IconCopyOutline size="xs" color={textSecondary} />} text="Скопировать ссылку" />
+        {canDownload && PixsoAction && <Suspense fallback={null}><PixsoAction kind="copy" slug={slug} onMessage={setFeedback} /></Suspense>}
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
           contentLeft={<IconEyeClosedOutline size="xs" color={textSecondary} />} text="Скрыть шестерёнку" />
       </div>
+      {canDownload && <div className="tools-list tools-downloads" role="group" aria-label="Скачать">
+        <PrototypeDownloads slug={slug} onMessage={setFeedback} />
+        {PixsoAction && <Suspense fallback={null}><PixsoAction kind="file" slug={slug} onMessage={setFeedback} /></Suspense>}
+      </div>}
       <span className="tools-feedback" role="status">{feedback}</span>
-      {canDownload && <DownloadHtml slug={slug} />}
       <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
     {review && <Suspense fallback={null}><ReviewMode slug={slug} title={title} onClose={() => {

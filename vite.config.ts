@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
     plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [devExport(), previewServer(), templateVersion()])],
     base: './',
     optimizeDeps: { entries: ['index.html'] },
-    server: { watch: { ignored: ['**/.local/**', '**/dist-html/**'] } },
+    server: { watch: { ignored: ['**/.local/**', '**/dist-html/**', '**/dist-pixso/**'] } },
     // public/ копируется без обработки: автономный экспорт использует только импорты ресурсов.
     publicDir: offline ? false : 'public',
     build: slug ? { outDir: `dist-html/${slug}`, emptyOutDir: true } : undefined,

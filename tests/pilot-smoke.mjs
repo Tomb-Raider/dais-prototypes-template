@@ -190,13 +190,70 @@ import { Button } from '@daisforge/ui';
     assert.equal((await download(slug, 'https://other.invalid')).status, 403);
     assert.equal((await download(slug, url.origin, 'GET')).status, 405);
     assert.equal((await download('no-such-screen', url.origin)).status, 404);
+    assert.equal((await download(slug + '.jsx', 'https://other.invalid')).status, 403);
+    assert.equal((await download(slug + '.jsx', url.origin, 'GET')).status, 405);
+    assert.equal((await download('no-such-screen.jsx', url.origin)).status, 404);
+    const code = await download(slug + '.jsx', url.origin);
+    assert.equal(code.status, 200);
+    assert.equal(code.headers.get('Content-Disposition'), `attachment; filename="${slug}.jsx"`);
+    const jsx = await code.text();
+    assert.match(jsx, /Проверка пилота/);
+    assert.match(jsx, /<PageTitle/);
+    assert.doesNotMatch(jsx, /Скачать JSX|jsx-runtime|from ['"]\.|AppProviders|GlobalStyle|PageLayout|PopupProvider/);
     const response = await download(slug, url.origin);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Content-Disposition'), `attachment; filename="${slug}.html"`);
     const html = await response.text();
     assert.match(html, /Проверка пилота/);
-    assert.doesNotMatch(html, /Скачать HTML|<script[^>]+src=|__dais\/version/);
+    assert.doesNotMatch(html, /Скачать HTML|Скачать JSX|Скачать для Pixso|screen-builder|<script[^>]+src=|__dais\/version/);
     console.log('✓ localhost вернул автономный HTML выбранного экрана.');
+    const { exportPixso } = await import('../scripts/export-pixso.mjs');
+    const read = async id => JSON.parse(fs.readFileSync((await exportPixso(id, home)).file, 'utf8'));
+    const names = blocks => blocks.flatMap(block => [block.name ?? block.type,
+      ...names(block.children ?? []), ...Object.values(block.slots ?? {}).flatMap(names)]);
+    const collection = await read('collection');
+    assert.equal(collection.format, 'screen-builder/1');
+    const blocks = names(collection.body);
+    for (const name of ['pageTitle', 'FiltersActions', 'SegmentGroup', 'Select', 'Button', 'TableCanvas']) assert.ok(blocks.includes(name), name);
+    assert.match(JSON.stringify(collection), /IN-1044.*Итого \(12\)/);
+    // Карточка, виджет и сетка не должны скрывать своё содержимое.
+    const card = names((await read('initiative')).body);
+    assert.ok(['Widget', 'TextField', 'Select', 'NumberFormat'].every(name => card.includes(name)));
+    assert.equal(card.filter(name => name === 'Button').length, 2);
+    assert.equal(names((await read('dashboard')).body).filter(name => name === 'placeholder').length, 8);
+    console.log('✓ Три примера сняты для Pixso с таблицей, полями и виджетами.');
+    // После одного нажатия React хранит рядом прошлое состояние: снимок обязан взять текущее.
+    try {
+      fs.writeFileSync(screenFile, `import { useState } from 'react';
+import { Button, Flow, List, ListItem, ModalDFConfirmation, PageTitle } from '@daisforge/ui';
+export const meta = { title: 'Проверка снимка', description: '', category: 'Прототип', status: 'Черновик' };
+export default function PilotSmoke() {
+  const [step, setStep] = useState(0);
+  return <Flow orientation="vertical" mainAxisGap="16px">
+    <PageTitle title={'Шаг ' + step} />
+    <Button id="next-step" size="s" view={step ? 'accent' : 'secondary'} onClick={() => setStep(step + 1)}>Дальше</Button>
+    <List size="s"><ListItem>Первый пункт</ListItem><ListItem>Второй пункт</ListItem></List>
+    <ModalDFConfirmation opened={step > 0} onClose={() => setStep(0)}
+      content={{ header: 'Продолжить?', body: 'Черновик сохранится', mainButton: { text: 'Да' } }} />
+  </Flow>;
+}
+`);
+      const clicked = await checkPreview(slug, false, async () => {
+        document.querySelector('#next-step').click();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const { capturePrototype } = await import('/src/pixso/capture.ts');
+        return (await capturePrototype(location.hash.slice(2))).json;
+      });
+      assert.equal(clicked.body.find(block => block.type === 'pageTitle').title, 'Шаг 1');
+      assert.equal(clicked.body.find(block => block.name === 'Button').props.view, 'accent');
+      assert.deepEqual(clicked.body.find(block => block.name === 'List').items.map(item => item.text), ['Первый пункт', 'Второй пункт']);
+      assert.match(JSON.stringify(clicked.overlays), /Продолжить\?.*Черновик сохранится.*"Да"/);
+      console.log('✓ Снимок для Pixso берёт состояние после нажатия и открытое окно.');
+      const { checkPixsoTableState, checkPixsoValues } = await import('./pixso-smoke.mjs');
+      await checkPixsoValues(slug, screenFile);
+      await checkPixsoTableState();
+      console.log('✓ В файле для Pixso нет пароля, есть выбранные значения, тексты из справочника и текущие итоги.');
+    } finally { fs.writeFileSync(screenFile, original); }
   } finally { await server.close(); }
 } finally {
   fs.rmSync(variant, { recursive: true, force: true });
