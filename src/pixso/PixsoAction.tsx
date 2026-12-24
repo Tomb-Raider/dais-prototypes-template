@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconCopyOutline, IconDownload } from '@daisforge/ui/icons';
-import type { PixsoCapture } from './capture';
+import type { PixsoCapture } from './types';
 
 function download({ text, fileName }: PixsoCapture) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
