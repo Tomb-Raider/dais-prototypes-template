@@ -8,7 +8,7 @@
  },
  "source": {
   "from": "pixso",
-  "note": "Состав и размеры из макета. Тексты и числа вымышленные. В tableConfig перечислены включённые функции, точные свойства сверяй через MCP",
+  "note": "Состав и размеры из макета. Тексты и числа вымышленные. В tableConfig перечислены включённые функции, точные свойства сверяй через MCP. Повторяющиеся строки таблицы сокращены, на макете их rowCount",
   "image": "images/objects.png"
  },
  "body": [
@@ -137,7 +137,8 @@
             {
              "text": "Проектная область 2",
              "level": 1,
-             "selected": true
+             "selected": true,
+             "expanded": true
             },
             {
              "text": "Тип объектов 1",
@@ -172,13 +173,15 @@
              "level": 0
             }
            ]
-          },
+          }
+         ],
+         "footer": [
           {
            "type": "component",
            "name": "Pagination",
            "props": {
             "size": "xs",
-            "view": "compact"
+            "type": "compact"
            },
            "pageCount": 15
           }
@@ -232,7 +235,8 @@
           "name": "Chip",
           "props": {
            "size": "xs",
-           "view": "accent"
+           "view": "accent",
+           "transparent": true
           },
           "text": "Описание",
           "icons": {
@@ -257,7 +261,9 @@
          "enabled": true
         },
         "columnsControl": {
-         "enable": true
+         "enable": true,
+         "pinning": false,
+         "reorderingHeader": false
         },
         "pagination": {
          "enabled": true,
@@ -308,19 +314,19 @@
             "view": "positive"
            },
            {
-            "text": "TEST",
+            "text": "INT",
             "view": "positive"
            },
            {
-            "text": "STAGE",
+            "text": "TST",
             "view": "positive"
            },
            {
-            "text": "PREPROD",
+            "text": "UAT",
             "view": "negative"
            },
            {
-            "text": "PROD",
+            "text": "PRD",
             "view": "negative"
            }
           ]
@@ -341,28 +347,21 @@
         {
          "name": "Объект 1",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 2",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "",
          "type": "Тип объекта"
         },
         {
          "name": "Объект 3",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "",
          "type": "Тип объекта"
         },
         {
          "name": "Объект 3, версия 1",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "v1",
          "type": "Тип объекта",
          "level": 1
@@ -370,7 +369,7 @@
         {
          "name": "Объект 3, версия 2",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "v2",
          "type": "Тип объекта",
          "level": 1
@@ -378,7 +377,7 @@
         {
          "name": "Объект 3, версия 3",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "v3",
          "type": "Тип объекта",
          "level": 1
@@ -386,68 +385,13 @@
         {
          "name": "Объект 3, версия 4",
          "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
+         "stands": "DEV INT TST UAT PRD",
          "version": "v4",
          "type": "Тип объекта",
          "level": 1
-        },
-        {
-         "name": "Объект 4",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 5",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 6",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 7",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 8",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 9",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 10",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
-        },
-        {
-         "name": "Объект 11",
-         "links": "",
-         "stands": "DEV TEST STAGE PREPROD PROD",
-         "version": "",
-         "type": "Тип объекта"
         }
-       ]
+       ],
+       "rowCount": 15
       }
      ]
     }
