@@ -130,14 +130,14 @@ test('GigaCode задаёт Sandbox и правила только в проек
   assert.equal(new Set(rules).size, rules.length);
   for (const rule of ['Bash(node scripts/workspace.mjs status *)', 'Bash(node scripts/workspace.mjs use *)',
     'Bash(npm run prototype:new -- *)', 'Bash(npm run prototype:check -- *)', 'Bash(npm run dev)',
-    'Bash(npm run typecheck)', 'Bash(npm run export:html -- *)', 'mcp__dais-ui__get_component', 'Skill(dais-prototype)']) {
+    'Bash(npm run typecheck)', 'Bash(npm run export:html -- *)', 'Bash(npm run export:pixso -- *)', 'mcp__dais-ui__get_component', 'Skill(dais-prototype)']) {
     assert.ok(rules.includes(rule), rule);
   }
   assert.equal(rules.includes('Bash(npm.cmd run typecheck)'), process.platform === 'win32');
   const commands = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts);
   for (const rule of rules) {
-    if (/^(Skill\(dais-(prototype|export-html)\)|mcp__dais-ui__[a-z_]+|Bash\(node scripts\/workspace\.mjs (status|use) \*\))$/.test(rule)) continue;
-    const match = /^Bash\(npm(?:\.cmd)? run (dev|prototype:new|prototype:check|components:check|typecheck|doctor|mcp:check|build|export:html)(?: -- \*)?\)$/.exec(rule);
+    if (/^(Skill\(dais-(prototype|export-html|export-pixso)\)|mcp__dais-ui__[a-z_]+|Bash\(node scripts\/workspace\.mjs (status|use) \*\))$/.test(rule)) continue;
+    const match = /^Bash\(npm(?:\.cmd)? run (dev|prototype:new|prototype:check|components:check|typecheck|doctor|mcp:check|build|export:html|export:pixso)(?: -- \*)?\)$/.exec(rule);
     assert.ok(match && commands.includes(match[1]), rule);
   }
   // An update must not restore a user-revoked permission.
@@ -193,7 +193,7 @@ test('ограничения GigaCode по префиксу и шаблону о
     fs.writeFileSync(file, JSON.stringify({ permissions: { ask: ['Bash(node scripts/workspace.mjs use private)', 'mcp__dais-ui__*'] } }));
     await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
     const { permissions } = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.deepEqual(permissions.allow, ['Skill(dais-prototype)', 'Skill(dais-export-html)', 'Bash(node scripts/workspace.mjs status *)']);
+    assert.deepEqual(permissions.allow, ['Skill(dais-prototype)', 'Skill(dais-export-html)', 'Skill(dais-export-pixso)', 'Bash(node scripts/workspace.mjs status *)']);
   }
 });
 

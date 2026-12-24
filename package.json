@@ -24,6 +24,7 @@
     "publish:setup": "node scripts/publish.mjs setup",
     "publish:wait": "node scripts/publish.mjs wait",
     "export:html": "node scripts/export-html.mjs",
+    "export:pixso": "node scripts/export-pixso.mjs",
     "prototype:update": "node scripts/update.mjs",
     "prototype:check": "node scripts/check-preview.mjs"
   },

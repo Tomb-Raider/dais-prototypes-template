@@ -82,14 +82,15 @@ export async function waitForPage(profile, child) {
   throw new DevToolsUnavailable('DevTools не готов за 30 секунд: ' + reason);
 }
 
-export async function check(slug, screenshot, scenario, { xvfb, clicks = [] } = {}) {
+/** Возвращает результат сценария, если он передан. */
+export async function check(slug, screenshot, scenario, { xvfb, clicks = [], width } = {}) {
   const server = await activePreview();
   if (!server) throw new Error('Запустите npm run dev в папке этого проекта.');
   const executable = browserPath();
   const url = server.url + (slug === null ? '/' : '/#/' + slug);
   if (!xvfb && !clicks.length) {
     try {
-      return await checkCdp(executable, url, slug, screenshot, scenario);
+      return await checkCdp(executable, url, slug, screenshot, scenario, width);
     } catch (error) {
       // Не скрываем ошибку рендера и не пропускаем сценарий, требующий CDP.
       if (!(error instanceof DevToolsUnavailable) || process.platform !== 'linux' || scenario) throw error;
@@ -100,20 +101,20 @@ export async function check(slug, screenshot, scenario, { xvfb, clicks = [] } = 
   await checkXvfb(executable, url, clicks);
 }
 
-async function checkCdp(executable, url, slug, screenshot, scenario) {
+async function checkCdp(executable, url, slug, screenshot, scenario, width = 1440) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-preview-'));
   const child = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--remote-debugging-address=127.0.0.1',
-    '--remote-debugging-port=0', '--window-size=1440,1000', '--user-data-dir=' + profile, 'about:blank'], {
+    '--remote-debugging-port=0', `--window-size=${width},1000`, '--user-data-dir=' + profile, 'about:blank'], {
     env: backgroundEnv(), stdio: ['ignore', 'ignore', 'pipe'],
   });
   let socket;
   let nextId = 0;
   const pending = new Map();
-  function command(method, params = {}) {
+  function command(method, params = {}, timeout = 12_000) {
     const id = ++nextId;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Браузер не ответил на ' + method)); }, 12_000);
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Браузер не ответил на ' + method)); }, timeout);
       pending.set(id, message => {
         clearTimeout(timer);
         if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
@@ -141,6 +142,7 @@ async function checkCdp(executable, url, slug, screenshot, scenario) {
     const loadDeadline = Date.now() + 45_000;
     let screenDeadline = loadDeadline;
     let state;
+    let output;
     let visibleSince;
     do {
       await delay(100);
@@ -150,8 +152,9 @@ async function checkCdp(executable, url, slug, screenshot, scenario) {
       visibleSince = state === 'ready' ? visibleSince ?? Date.now() : undefined;
     } while (!runtimeError && state !== 'error' && !(visibleSince && Date.now() - visibleSince >= 200) && Date.now() < screenDeadline);
     if (scenario && state === 'ready' && !runtimeError) {
-      const result = await command('Runtime.evaluate', { expression: '(' + scenario + ')()', awaitPromise: true });
+      const result = await command('Runtime.evaluate', { expression: '(' + scenario + ')()', awaitPromise: true, returnByValue: true }, 45_000);
       if (result.exceptionDetails) runtimeError = result.exceptionDetails.exception?.description ?? result.exceptionDetails.text;
+      output = result.result.value;
     }
     if (screenshot || runtimeError || state !== 'ready') {
       const file = path.join(root, '.local', 'preview-last.png');
@@ -161,6 +164,7 @@ async function checkCdp(executable, url, slug, screenshot, scenario) {
     }
     if (runtimeError || state !== 'ready') throw new Error(runtimeError?.split('\n')[0] ?? (state === 'error' ? 'Ошибка отрисовки варианта' : 'Нет видимого содержимого варианта'));
     console.log('Экран открылся: ' + url);
+    return output;
   } finally {
     if (socket?.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ id: ++nextId, method: 'Browser.close' }));

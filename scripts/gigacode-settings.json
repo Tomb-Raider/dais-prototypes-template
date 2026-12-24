@@ -7,6 +7,7 @@
     "allow": [
       "Skill(dais-prototype)",
       "Skill(dais-export-html)",
+      "Skill(dais-export-pixso)",
       "Bash(node scripts/workspace.mjs status *)",
       "Bash(node scripts/workspace.mjs use *)",
       "Bash(npm run dev)",
@@ -18,6 +19,7 @@
       "Bash(npm run mcp:check)",
       "Bash(npm run build)",
       "Bash(npm run export:html -- *)",
+      "Bash(npm run export:pixso -- *)",
       "mcp__dais-ui__get_installation_guide",
       "mcp__dais-ui__list_categories",
       "mcp__dais-ui__list_components",
