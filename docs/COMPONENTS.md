@@ -97,7 +97,7 @@ type Row = { id: string; name: string; amount: number; children?: Row[] };
 const rowKeyGetter = (row: Row) => row.id;
 const getSubRows = (row: Row) => row.children;
 const columnConfig = [
-  { key: 'name', name: 'Задача', subRow: { parentKeyAsDefault: true } },
+  { key: 'name', name: 'Задача', subRow: { parentKeyAsDefault: true, isColumnWithArrow: true } },
   { key: 'amount', name: 'Сумма', subRow: { parentKeyAsDefault: true } },
 ];
 
@@ -108,7 +108,7 @@ function Tasks({ rows }: { rows: Row[] }) {
 }
 ```
 
-У всех строк должны быть уникальные ID. Пустое множество задаёт свёрнутый старт. Настрой `subRow` для **каждой** колонки с данными детей. Без сопоставления шеврон и строки могут появиться с пустыми ячейками. Если имена полей различаются по уровням, используй `keyOfColumnInSubRow` с ключом или функцией от уровня. Свой вывод, в том числе статусы, задай в `renderSubRowCell`. `RowsGrouping` группирует строки по значениям, `Collapsing` сворачивает всю таблицу.
+У всех строк должны быть уникальные ID. Пустое множество задаёт свёрнутый старт. Стрелку раскрытия включает `isColumnWithArrow` у одной колонки. Настрой `subRow` для **каждой** колонки с данными детей, `renderCell` на них не действует. Без сопоставления шеврон и строки могут появиться с пустыми ячейками. Если имена полей различаются по уровням, используй `keyOfColumnInSubRow` с ключом или функцией от уровня. Свой вывод, в том числе статусы, задай в `renderSubRowCell`. `RowsGrouping` группирует строки по значениям, `Collapsing` сворачивает всю таблицу.
 
 ### Дата, суммы и сортировка
 

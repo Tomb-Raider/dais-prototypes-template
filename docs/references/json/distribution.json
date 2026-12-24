@@ -1,0 +1,365 @@
+{
+ "format": "screen-builder/1",
+ "screen": {
+  "name": "Дистрибутив",
+  "width": 1920,
+  "layout": "finai-page",
+  "theme": "light"
+ },
+ "source": {
+  "from": "pixso",
+  "note": "Состав и размеры из макета. Тексты и числа вымышленные. В tableConfig перечислены включённые функции, точные свойства сверяй через MCP. Повторяющиеся строки таблицы сокращены, на макете их rowCount",
+  "image": "images/distribution.png"
+ },
+ "body": [
+  {
+   "type": "stack",
+   "direction": "row",
+   "gap": 0,
+   "name": "SplitView",
+   "width": "fill",
+   "children": [
+    {
+     "type": "stack",
+     "direction": "column",
+     "gap": 24,
+     "width": "fill",
+     "children": [
+      {
+       "type": "component",
+       "name": "Breadcrumbs",
+       "props": {
+        "size": "m"
+       },
+       "items": [
+        "Главная",
+        "Продукт 123",
+        "Дистрибутив",
+        "Название дистрибутива"
+       ]
+      },
+      {
+       "type": "stack",
+       "direction": "column",
+       "gap": 16,
+       "padding": 16,
+       "surface": "SectionCard",
+       "width": "fill",
+       "children": [
+        {
+         "type": "component",
+         "name": "BlockTitle",
+         "props": {
+          "titleSize": "H3"
+         },
+         "back": true,
+         "texts": {
+          "title": "Дистрибутив «Название дистрибутива»",
+          "description": "Комментарий к дистрибутиву"
+         },
+         "slots": {
+          "topSlot": [
+           {
+            "type": "component",
+            "name": "Badge",
+            "props": {
+             "size": "m",
+             "view": "positive",
+             "transparent": true
+            },
+            "text": "Создан"
+           },
+           {
+            "type": "component",
+            "name": "Chip",
+            "props": {
+             "size": "xs",
+             "view": "default",
+             "transparent": true
+            },
+            "text": "КЭ: 000001"
+           },
+           {
+            "type": "component",
+            "name": "Chip",
+            "props": {
+             "size": "xs",
+             "view": "default",
+             "transparent": true
+            },
+            "text": "ИТ-услуга: 000002"
+           }
+          ],
+          "rightSlot": [
+           {
+            "type": "component",
+            "name": "Button",
+            "props": {
+             "size": "s",
+             "view": "secondary"
+            },
+            "text": "О дистрибутиве",
+            "icons": {
+             "left": "InfoCircleOutline"
+            }
+           },
+           {
+            "type": "component",
+            "name": "Button",
+            "props": {
+             "size": "s",
+             "view": "accent"
+            },
+            "text": "Пересобрать дистрибутив"
+           }
+          ]
+         }
+        },
+        {
+         "type": "table",
+         "name": "TableCanvas",
+         "width": "fill",
+         "tableConfig": {
+          "rowSize": "big",
+          "rowHeight": 52,
+          "headerRowHeight": 32,
+          "controlBlock": {
+           "enable": true
+          },
+          "searching": {
+           "enabled": true
+          },
+          "fullScreenEnabled": true,
+          "rightSidebarConfig": {
+           "enabled": true
+          },
+          "columnsControl": {
+           "enable": true,
+           "pinning": false,
+           "reorderingHeader": false
+          },
+          "pagination": {
+           "enabled": true,
+           "pageSize": 50,
+           "pageCount": 15
+          }
+         },
+         "columnConfig": [
+          {
+           "key": "stand",
+           "name": "Стенды",
+           "width": 140,
+           "renderCell": {
+            "type": "component",
+            "name": "Badge",
+            "props": {
+             "size": "l",
+             "view": "positive",
+             "transparent": true
+            }
+           }
+          },
+          {
+           "key": "version",
+           "name": "Версия",
+           "width": 263
+          },
+          {
+           "key": "type",
+           "name": "Тип",
+           "width": 180
+          },
+          {
+           "key": "name",
+           "name": "Имя",
+           "width": 180
+          },
+          {
+           "key": "extId",
+           "name": "Внешний идентификатор",
+           "width": 220
+          },
+          {
+           "key": "service",
+           "name": "Сервис",
+           "width": 180
+          }
+         ],
+         "rows": [
+          {
+           "stand": "Установлен",
+           "version": "16.02.2026 21:27, версия 1",
+           "type": "Тип объекта",
+           "name": "Объект 1",
+           "extId": "EXT-001",
+           "service": "Сервис 1"
+          },
+          {
+           "stand": "Установлен",
+           "version": "16.02.2026 21:27, версия 1",
+           "type": "Тип объекта",
+           "name": "Объект 2",
+           "extId": "EXT-002",
+           "service": "Сервис 1"
+          },
+          {
+           "stand": "Установлен",
+           "version": "16.02.2026 21:27, версия 1",
+           "type": "Тип объекта",
+           "name": "Объект 3",
+           "extId": "EXT-003",
+           "service": "Сервис 1"
+          },
+          {
+           "stand": "Установлен",
+           "version": "16.02.2026 21:27, версия 1",
+           "type": "Тип объекта",
+           "name": "Объект 4",
+           "extId": "EXT-004",
+           "service": "Сервис 1",
+           "active": "version"
+          }
+         ],
+         "rowCount": 15
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "component",
+     "name": "Widget",
+     "width": 600,
+     "props": {
+      "containerType": "splitView"
+     },
+     "texts": {
+      "title": "Версия 1",
+      "subtitle": "16.02.2026 21:27"
+     },
+     "badge": {
+      "text": "Установлен",
+      "view": "positive"
+     },
+     "slots": {
+      "rightBlock": [
+       {
+        "type": "component",
+        "name": "IconButton",
+        "props": {
+         "size": "xs",
+         "view": "secondary"
+        },
+        "icons": {
+         "icon": "ChevronLeft"
+        }
+       },
+       {
+        "type": "component",
+        "name": "IconButton",
+        "props": {
+         "size": "xs",
+         "view": "secondary"
+        },
+        "icons": {
+         "icon": "ChevronRight"
+        }
+       },
+       {
+        "type": "component",
+        "name": "IconButton",
+        "props": {
+         "size": "xs",
+         "view": "secondary"
+        },
+        "icons": {
+         "icon": "Close"
+        }
+       }
+      ],
+      "content": [
+       {
+        "type": "stack",
+        "direction": "row",
+        "gap": 12,
+        "width": "fill",
+        "children": [
+         {
+          "type": "component",
+          "name": "Select",
+          "props": {
+           "size": "s"
+          },
+          "width": 264,
+          "texts": {
+           "label": "КЭ"
+          },
+          "value": "000001"
+         },
+         {
+          "type": "component",
+          "name": "Select",
+          "props": {
+           "size": "s"
+          },
+          "width": 264,
+          "texts": {
+           "label": "ИТ-услуга"
+          },
+          "value": "000002"
+         }
+        ]
+       },
+       {
+        "type": "component",
+        "name": "TextArea",
+        "props": {
+         "size": "s",
+         "maxLength": 1000
+        },
+        "width": "fill",
+        "height": 100,
+        "texts": {
+         "label": "Описание версии",
+         "placeholder": "Введите описание"
+        }
+       },
+       {
+        "type": "component",
+        "name": "TextField",
+        "props": {
+         "size": "s"
+        },
+        "width": "fill",
+        "texts": {
+         "label": "Ссылка на задачу",
+         "placeholder": "Добавьте ссылку на задачу"
+        }
+       }
+      ],
+      "footer": [
+       {
+        "type": "component",
+        "name": "Button",
+        "props": {
+         "size": "xs",
+         "view": "secondary"
+        },
+        "text": "Отменить"
+       },
+       {
+        "type": "component",
+        "name": "Button",
+        "props": {
+         "size": "xs",
+         "view": "accent"
+        },
+        "text": "Сохранить"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
