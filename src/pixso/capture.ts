@@ -43,6 +43,8 @@ const WINDOW_PART = /^(DrawerDF|ModalDF|ModalDFConfirmation|Drawer|Modal)\.?(Hea
 /* Обёртки без своего вида на закрытом экране: переносим то, что внутри */
 const WRAPPERS = /^(Collapse|Dropdown|Tooltip|TooltipBeta|Popover|PopoverBeta|PopoverDF|Popup|PopupDF|BlockGradientScroll|InformationWrapper|TypographyWithCollapse)$/;
 const TYPOGRAPHY = /^(Body|Text|Dspl)(XXS|XS|S|M|L)$|^H[1-5]$|^Typography/;
+/* Поле пароля. Когда введённое показали кнопкой с глазом, тип уже text, тогда выручает autocomplete */
+const SECRET = /password/;
 const TOGGLES = /^(Form)?(Checkbox|Radiobox|Switch)$/;
 const WIDGET_PART = /^Widget\.?(Header|Content|Footer)$/;
 const ATOM_CONTENT_SLOTS = ['contentLeft', 'contentRight', 'contentBefore', 'contentAfter'];
@@ -122,6 +124,18 @@ function firstHost(fiber) {
     const f = stack.pop();
     if (!f) { continue; }
     if (f.tag === 5 && f.stateNode && f.stateNode.nodeType === 1) { return f.stateNode; }
+    if (f.sibling) { stack.push(f.sibling); }
+    if (f.child) { stack.push(f.child); }
+  }
+  return null;
+}
+
+/* Свойства первого узла внутри компонента, который подходит под условие */
+function propsInside(fiber, fits) {
+  const stack = fiber && fiber.child ? [fiber.child] : [];
+  while (stack.length) {
+    const f = stack.pop(), p = f.memoizedProps;
+    if (p && typeof p === 'object' && fits(p)) { return p; }
     if (f.sibling) { stack.push(f.sibling); }
     if (f.child) { stack.push(f.child); }
   }
@@ -280,14 +294,19 @@ function makeTables(lib) {
     const own = typeof node.type === 'function' ? node.type : node.type && typeof node.type.type === 'function' ? node.type.type : null;
     if (own && !(own.prototype && own.prototype.isReactComponent)) {
       const seen = acc.text.length + acc.parts.length;
-      try { cellContent(own(p), acc, depth + 1); } catch { /* внутри хуки */ }
+      let failed = null;
+      try { cellContent(own(p), acc, depth + 1); } catch (error) { failed = error; /* внутри хуки */ }
       if (acc.text.length + acc.parts.length > seen) { return; }
+      cellContent(ownProps(p), acc, depth + 1);
+      if (failed && acc.text.length + acc.parts.length === seen) { acc.error = failed; }
+      return;
     }
-    cellContent(p.children !== undefined ? p.children : [p.text, p.value, p.label].find((x) => typeof x === 'string' || typeof x === 'number'), acc, depth + 1);
+    cellContent(ownProps(p), acc, depth + 1);
   };
-  const render = (fn, args) => {
-    const acc = { text: [], parts: [], align: null };
-    if (typeof fn === 'function') { try { cellContent(fn(args), acc, 0); } catch { /* ячейка без данных */ } }
+  const ownProps = (p) => (p.children !== undefined ? p.children : [p.text, p.value, p.label].find((x) => typeof x === 'string' || typeof x === 'number'));
+  const render = (fn, args, ...rest) => {
+    const acc = { text: [], parts: [], align: null, error: null };
+    if (typeof fn === 'function') { try { cellContent(fn(args, ...rest), acc, 0); } catch (error) { acc.error = error; } }
     return acc;
   };
   /* Текст элемента без отрисовки: строки в пропсах и детях (подпись таблицы <TableTitle title description />) */
@@ -327,22 +346,26 @@ function makeTables(lib) {
   };
   const SKIP_CFG = { containerStyle: 1, containerCss: 1, containerId: 1, css: 1, style: 1, className: 1 };
 
-  /* Строки и колонки, которые таблица рисует сейчас: после сортировки, поиска, фильтров,
-     группировки и скрытия колонок. Их получает холст внутри TableCanvas */
-  const drawnGrid = (fiber) => {
-    const stack = fiber && fiber.child ? [fiber.child] : [];
-    while (stack.length) {
-      const f = stack.pop(), p = f.memoizedProps;
-      if (p && Array.isArray(p.rows) && Array.isArray(p.columns)) { return p; }
-      if (f.sibling) { stack.push(f.sibling); }
-      if (f.child) { stack.push(f.child); }
-    }
-    return null;
+  /* Что таблица рисует сейчас: строки и колонки после сортировки, поиска, фильтров, группировки
+     и скрытия, итоги и высота строк после переключения в настройках. Всё это получает холст внутри TableCanvas */
+  const drawnGrid = (fiber) => propsInside(fiber, (p) => Array.isArray(p.rows) && Array.isArray(p.columns));
+  /* Вторая половина аргументов renderCell: справочники из rowContextValue, состояние шапки и тема.
+     Без холста (загрузка, карточки) остаётся то, что передал прототип */
+  const drawnContext = (props, fiber) => {
+    const inner = propsInside(fiber, (p) => !!p.ctxs && typeof p.ctxs === 'object' && !!p.ctxs.rowCtx);
+    const themed = propsInside(fiber, (p) => !!p.theme && typeof p.theme === 'object' && 'bgCell' in p.theme);
+    return {
+      ctxs: inner ? inner.ctxs : { rowCtx: { ...props.rowContextValue }, headerCtx: { ...props.headerContextValue }, selectingRowCtx: {}, expandedRowsCtx: {} },
+      theme: themed ? themed.theme : {},
+      hovered: { cellHover: false, rowHover: false },
+      active: { cellActive: false, rowActive: false },
+    };
   };
   const isGroup = (row) => !!row && typeof row === 'object' && 'groupByKey' in row && Array.isArray(row.childRows);
 
-  return function tableBlock(props, fiber) {
+  return function tableBlock(props, fiber, report) {
     const grid = drawnGrid(fiber);
+    const context = drawnContext(props, fiber);
     const cfgIn = props.tableConfig || {};
     const tableConfig = {};
     Object.keys(cfgIn).forEach((k) => {
@@ -363,9 +386,13 @@ function makeTables(lib) {
     const expandedRaw = sub && (Array.isArray(sub.expandedIdsState) ? sub.expandedIdsState[0] : sub.expandedIds);
     const expanded = expandedRaw instanceof Set ? expandedRaw : new Set(Array.isArray(expandedRaw) ? expandedRaw : []);
     const keyOf = (row, i) => { try { return sub && typeof sub.rowKeyGetter === 'function' ? sub.rowKeyGetter(row) : (row && row.id !== undefined ? row.id : i); } catch { return i; } };
-    /* Итоги плагин ставит последней строкой таблицы */
-    const totals = cfgIn.summaryRows && cfgIn.summaryRows.showDefault === false ? [] : (props.topSummaryRows || []).concat(props.bottomSummaryRows || []);
-    if (totals.length) { tableConfig.summaryRows = tableConfig.summaryRows || { showDefault: true }; } else { delete tableConfig.summaryRows; }
+    /* Итоги плагин ставит последней строкой таблицы. showDefault это только начальное состояние,
+       потом пользователь мог их скрыть или вернуть */
+    const totals = (grid ? grid.bottomSummaryRows : cfgIn.summaryRows && cfgIn.summaryRows.showDefault && props.bottomSummaryRows) || [];
+    if (totals.length) { tableConfig.summaryRows = { ...tableConfig.summaryRows, showDefault: true }; } else { delete tableConfig.summaryRows; }
+    /* Так же переключаются высота строк и колонка с чекбоксами */
+    if (grid && typeof grid.rowSize === 'string' && tableConfig.rowSize) { tableConfig.rowSize = { ...tableConfig.rowSize, default: grid.rowSize }; }
+    if (grid && !grid.columns.some((c) => c.key === 'checkbox-row')) { delete tableConfig.selecting; }
     const limit = MAX_ROWS - totals.length;
     let visible = [];
     const levels = new Map();
@@ -403,6 +430,13 @@ function makeTables(lib) {
     }
 
     const cells = visible.concat(totals).map(() => ({}));
+    /* Одна запись на столбец: одинаковая ошибка обычно во всех его строках */
+    const broken = new Set();
+    const problem = (title, place, error) => {
+      if (broken.has(title + place)) { return; }
+      broken.add(title + place);
+      report('столбец «' + title + '», ' + place + ': ' + short(error && error.message ? error.message : error));
+    };
     const column = (c, index) => {
       if (!c || typeof c !== 'object') { return null; }
       const col = {};
@@ -415,7 +449,9 @@ function makeTables(lib) {
       let name = typeof c.name === 'string' || typeof c.name === 'number' ? short(c.name) : (isElement(c.name) ? elementText(c.name) : '');
       /* Приписка в шапке под названием, как в эталоне: «BS (пояснение)» */
       if (typeof c.renderHeaderCell === 'function') {
-        const head = render(c.renderHeaderCell, { column: c, ctxs: {} }).text;
+        const drawn = render(c.renderHeaderCell, { column: c, columnIsSelected: false, drawArgs: {}, ...context });
+        const head = drawn.text;
+        if (drawn.error) { problem(name || col.key, 'шапка', drawn.error); }
         if (!name) { name = head.join(' '); } else if (head.length > 1 && head[0] === name) { name += ' (' + head.slice(1).join(' ') + ')'; }
       }
       col.name = name;
@@ -425,15 +461,17 @@ function makeTables(lib) {
       }
       let align = null;
       const parts = [];
+      const failed = (acc) => { if (acc.error) { problem(name || col.key, 'ячейка', acc.error); } };
       visible.forEach(({ row, level }, i) => {
         if (isGroup(row)) {
-          const g = c.rowsGrouping && typeof c.rowsGrouping.renderGroupCell === 'function' ? render(c.rowsGrouping.renderGroupCell, { row, column: c, childRows: row.childRows, ctxs: {}, hovered: {}, active: {} }).text.join(' ') : '';
-          if (g) { cells[i][col.key] = g; }
+          const group = render(c.rowsGrouping && c.rowsGrouping.renderGroupCell, { row, column: c, childRows: row.childRows, colInd: index, rowInd: i, ...context });
+          failed(group);
+          if (group.text.length) { cells[i][col.key] = group.text.join(' '); }
           return;
         }
         const fn = level && c.subRow && typeof c.subRow.renderSubRowCell === 'function' ? c.subRow.renderSubRowCell : c.renderCell;
-        const args = { row, column: c, rowIdx: i, rowIndex: i, columnIndex: index, ctxs: {}, hovered: {}, active: {}, isSelected: false };
-        const acc = render(fn, args);
+        const acc = render(fn, { row, column: c, colInd: index, rowInd: i, ...context }, level);
+        failed(acc);
         let text = acc.text.join(' ');
         if (!text && typeof fn !== 'function' && row && c.key !== undefined) {
           const v = row[c.key];
@@ -444,7 +482,9 @@ function makeTables(lib) {
         if (acc.parts[0]) { parts.push(acc.parts[0]); }
       });
       totals.forEach((row, i) => {
-        const text = render(c.renderSummaryCell, { row, column: c, rowIdx: i, rowIndex: i, columnIndex: index, ctxs: {}, hovered: {}, active: {} }).text.join(' ');
+        const acc = render(c.renderSummaryCell, { row, column: c, colInd: index, rowInd: visible.length + i, ...context });
+        failed(acc);
+        const text = acc.text.join(' ');
         if (text) { cells[visible.length + i][col.key] = text; }
       });
       if (align && !col.align) { col.align = align; }
@@ -488,7 +528,7 @@ export type PixsoCapture = {
   json: Record<string, unknown>;
   text: string;
   fileName: string;
-  report: { components: number; tables: number; placeholders: number; windows: number; unlabeled: string[]; lost: string[] };
+  report: { components: number; tables: number; placeholders: number; windows: number; unlabeled: string[]; lost: string[]; errors: string[] };
 };
 
 async function captureForPixso(root: HTMLElement, options: { title?: string; prototype?: string } = {}): Promise<PixsoCapture> {
@@ -595,7 +635,21 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
   };
   const flat = (a, b) => a.concat(b);
 
-  const stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, windows: 0, unlabeled: [], lost: [] };
+  const stats = { components: 0, placeholders: 0, tables: 0, stacks: 0, windows: 0, unlabeled: [], lost: [], errors: [] };
+
+  /* Подписи выбранных пунктов у поля с несколькими значениями. null: поле с одним значением */
+  function chosenLabels(el, p) {
+    if (p.multiselect !== true && p.multiple !== true) { return null; }
+    const { fiber } = labels.get(el), raw = fiber.memoizedProps;
+    const items = new Map();
+    (function walk(list) { (Array.isArray(list) ? list : []).forEach((x) => { if (x && typeof x === 'object') { items.set(x.value, x); walk(x.items); } }); })(raw.items);
+    /* Без value выбор хранит само поле: его знают части внутри (Select) или контекст списка (Combobox) */
+    const inner = propsInside(fiber, (x) => Array.isArray(x.value)) || propsInside(fiber, (x) => !!x.value && x.value.checked instanceof Map);
+    const own = inner && (Array.isArray(inner.value) ? inner.value : [...items.keys()].filter((v) => inner.value.checked.get(v) === true && !(items.get(v).items || []).length));
+    const value = Array.isArray(raw.value) ? raw.value : own;
+    if (!value) { stats.errors.push('Поле ' + name(el) + ': не удалось прочитать выбранные значения'); return []; }
+    return value.map((v) => { const item = items.get(v); return short(item && typeof raw.renderValue === 'function' ? raw.renderValue(item) : (item && item.label) || v); });
+  }
 
   function componentBlock(el, n, p) {
     const b = { type: 'component', name: n, props: {} };
@@ -618,7 +672,19 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
       const input = el.querySelector('input, textarea');
       if (input) {
         if (!texts.placeholder && input.getAttribute('placeholder')) { texts.placeholder = input.getAttribute('placeholder'); }
-        if (input.value) { b.props.value = String(input.value).slice(0, 200); }
+        /* Пароль в файл не попадает, длина тоже */
+        if (input.value) { b.props.value = SECRET.test(input.type + ' ' + input.autocomplete) ? '••••••••' : String(input.value).slice(0, 200); }
+      }
+      /* Поле кнопкой (target="button-like"): выбранное написано на самой кнопке */
+      if (!input) { const t = ownText(el); if (t && t !== texts.label && t !== texts.placeholder) { b.props.value = t; } }
+      /* items это весь список, поэтому выбранное отдельно. В value то, что написано в поле:
+         подписи через запятую или «Выбрано 2» */
+      const chosen = chosenLabels(el, p);
+      if (chosen) {
+        b.selected = chosen;
+        const inField = propsInside(labels.get(el).fiber, (x) => Array.isArray(x._chips));
+        const shown = inField ? inField._chips.map((x) => x.label).join(', ') : '';
+        if (shown) { b.props.value = shown.slice(0, 200); }
       }
       b.width = widthOf(el);
     } else if (!b.text && !texts.label && !texts.title && (TEXT_FROM_DOM.test(n) || !el.querySelector('button, input, textarea, select, a, [role="button"]'))) {
@@ -858,6 +924,7 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
       if (seen.some((s) => s.contains(el))) { return; }
       if (n === 'ModalDFConfirmation') {
         const view = el.querySelector('.modalDF_root');
+        if (!view && rawProps(el).opened) { stats.errors.push('Окно ModalDFConfirmation открыто, но его разметка не узнана'); }
         if (visibleEl(view)) { seen.push(el); out.push(confirmationBlock(el, propsOf(el))); }
         return;
       }
@@ -945,7 +1012,7 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
     if (n === 'PageTitle') { stats.components++; return [pageTitleBlock(el, p)]; }
     if (n === 'TableCanvas') {
       stats.tables++;
-      const t = tableOf(rawProps(el), labels.get(el).fiber);
+      const t = tableOf(rawProps(el), labels.get(el).fiber, (text) => stats.errors.push('Таблица, ' + text));
       const w = widthOf(el);
       if (w !== undefined) { t.width = w; }
       return [t];
@@ -1178,7 +1245,7 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
     body,
   };
   if (wins.length) { json.overlays = wins; }
-  const report = { components: stats.components, tables: stats.tables, placeholders: stats.placeholders, windows: stats.windows, unlabeled: stats.unlabeled, lost: stats.lost };
+  const report = { components: stats.components, tables: stats.tables, placeholders: stats.placeholders, windows: stats.windows, unlabeled: stats.unlabeled, lost: stats.lost, errors: stats.errors };
   const text = JSON.stringify(json, null, 1);
   const fileName = screenName.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) + '.json';
   return { json, text, fileName, report };

@@ -31,6 +31,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const { file, report } = await exportPixso(args[0]);
     console.log('Файл для Pixso: ' + file);
     console.log(`Компоненты: ${report.components}, таблицы: ${report.tables}, окна: ${report.windows}, заглушки: ${report.placeholders}`);
+    if (report.errors.length) console.log('Не удалось прочитать:\n' + report.errors.map(text => '- ' + text).join('\n'));
     if (report.lost.length) console.log('Не перенеслось: ' + [...new Set(report.lost)].join(', '));
     if (report.unlabeled.length) console.log('Заглушки в файле: ' + [...new Set(report.unlabeled)].join(', '));
   } catch (error) {
