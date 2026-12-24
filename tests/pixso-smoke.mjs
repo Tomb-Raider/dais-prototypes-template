@@ -21,13 +21,19 @@ const columns: ColumnConfig<Row>[] = [
 ];
 export default function PilotSmoke() {
   const [chosen, setChosen] = useState(['2']);
+  const [revealed, setRevealed] = useState(false);
+  const selection = useState<ReadonlySet<string>>(() => new Set());
   return <Flow orientation="vertical" mainAxisGap="16px">
-    <TextField size="s" label="Пароль" type="password" defaultValue="${secret}" />
+    <TextField size="s" label="Пароль" type={revealed ? 'text' : 'password'} defaultValue="${secret}" />
+    <Button id="reveal" size="s" onClick={() => setRevealed(!revealed)}>Показать или скрыть пароль</Button>
+    <TextField size="s" label="Логин" defaultValue="Алексей" />
     <Select size="s" label="Направления" multiselect items={items} value={chosen} onChange={(value: string[]) => setChosen(value)} />
     <Combobox size="s" label="Авторы" multiple isTargetAmount items={items} defaultValue={['1', '3']} />
     <Button id="choose-first" size="s" onClick={() => setChosen(['1'])}>Выбрать первый</Button>
     <TableCanvas rows={[{ id: '1', area: 'a' }, { id: '2', area: 'f' }]} columnConfig={columns}
-      rowContextValue={{ areas: { a: 'Аналитика', f: 'Финансы' } }} tableConfig={{ containerStyle: { height: 240 } }} />
+      rowContextValue={{ areas: { a: 'Аналитика', f: 'Финансы' } }}
+      tableConfig={{ containerStyle: { height: 240 },
+        selecting: { state: selection, rowKeyGetter: row => row.id, showDefault: false, showInControl: true } }} />
   </Flow>;
 }
 `;
@@ -36,11 +42,21 @@ export default function PilotSmoke() {
 export async function checkPixsoValues(slug, screenFile) {
   fs.writeFileSync(screenFile, screen);
   const [before, after, broken] = await checkPreview(slug, false, async () => {
+    const pause = () => new Promise(resolve => setTimeout(resolve, 300));
+    const root = document.querySelector('[data-prototype]');
+    root.querySelector('#reveal').click();
+    await pause();
+    if (root.querySelector('input').type !== 'text') throw new Error('Пароль не раскрылся');
     const { capturePrototype } = await import('/src/pixso/capture.ts');
     const capture = () => capturePrototype(location.hash.slice(2));
     const shots = [await capture()];
-    document.querySelector('#choose-first').click();
-    await new Promise(resolve => setTimeout(resolve, 300));
+    root.querySelector('#reveal').click();
+    root.querySelector('#choose-first').click();
+    root.querySelector('button[aria-label="Настройки"]').click();
+    await pause();
+    const label = [...root.querySelectorAll('label')].find(node => node.innerText.trim() === 'Выбор строк');
+    label.querySelector('input').click();
+    await pause();
     shots.push(await capture());
     window.breakCells = true;
     shots.push(await capture());
@@ -49,8 +65,11 @@ export async function checkPixsoValues(slug, screenFile) {
   const field = (shot, label) => shot.json.body.find(block => block.texts?.label === label);
   const table = shot => tableIn(shot.json.body)[0];
 
-  assert.ok(field(before, 'Пароль').props.value, 'Поле пароля выглядит заполненным');
-  assert.ok(!before.text.includes(secret), 'Введённого пароля нет во всём JSON');
+  for (const shot of [before, after]) {
+    assert.equal(field(shot, 'Пароль').props.value, '••••••••');
+    assert.ok(!shot.text.includes(secret), 'Введённого пароля нет во всём JSON');
+    assert.equal(field(shot, 'Логин').props.value, 'Алексей');
+  }
 
   assert.deepEqual(field(before, 'Направления').items, ['Первый', 'Второй', 'Третий']);
   assert.deepEqual(field(before, 'Направления').selected, ['Второй']);
@@ -59,6 +78,8 @@ export async function checkPixsoValues(slug, screenFile) {
   assert.equal(field(before, 'Авторы').props.value, 'Выбрано 2');
 
   assert.deepEqual(table(before).rows.map(row => row.area), ['Аналитика', 'Финансы']);
+  assert.equal(table(before).tableConfig.selecting, undefined);
+  assert.equal(table(after).tableConfig.selecting.showDefault, true);
   assert.deepEqual(before.report.errors, []);
   assert.deepEqual(broken.report.errors, ['Таблица, столбец «Пометка», ячейка: нет данных']);
   assert.deepEqual(table(broken).rows.map(row => row.area), ['Аналитика', 'Финансы']);
@@ -97,5 +118,5 @@ export async function checkPixsoTableState() {
   assert.doesNotMatch(JSON.stringify(hidden), /Итого|summaryRows|"selecting"/);
   assert.equal(shown.rows.length, 5);
   assert.equal(shown.rows.at(-1).name, 'Итого (4)');
-  assert.ok(shown.tableConfig.selecting);
+  assert.equal(shown.tableConfig.selecting.showDefault, true);
 }

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
 import { PrototypeDownloads } from './PrototypeDownloads';
+import { watchPasswordFields } from './pixso/passwords';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
 // Нужен только на localhost: в сборку для публикации код не попадает.
@@ -19,6 +20,9 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
   const [review, setReview] = useState(false);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(initiallyHidden);
+  useLayoutEffect(() => {
+    if (import.meta.env.DEV && canDownload) return watchPasswordFields();
+  }, [canDownload]);
   useEffect(() => {
     try { sessionStorage.setItem(hiddenKey, hidden ? '1' : '0'); } catch { /* Работает и с отключённым хранилищем. */ }
   }, [hidden]);

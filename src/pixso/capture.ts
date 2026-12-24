@@ -15,6 +15,8 @@
  * Библиотеку DAIS не подменяем и в разметку ничего не пишем: прототип рисуется как обычно.
  */
 
+import { isPasswordField } from './passwords';
+
 const FORMAT = 'screen-builder/1';
 const TOOL = 'Шаблон прототипов DAIS';
 const MAX_TEXT = 120;
@@ -43,8 +45,6 @@ const WINDOW_PART = /^(DrawerDF|ModalDF|ModalDFConfirmation|Drawer|Modal)\.?(Hea
 /* Обёртки без своего вида на закрытом экране: переносим то, что внутри */
 const WRAPPERS = /^(Collapse|Dropdown|Tooltip|TooltipBeta|Popover|PopoverBeta|PopoverDF|Popup|PopupDF|BlockGradientScroll|InformationWrapper|TypographyWithCollapse)$/;
 const TYPOGRAPHY = /^(Body|Text|Dspl)(XXS|XS|S|M|L)$|^H[1-5]$|^Typography/;
-/* Поле пароля. Когда введённое показали кнопкой с глазом, тип уже text, тогда выручает autocomplete */
-const SECRET = /password/;
 const TOGGLES = /^(Form)?(Checkbox|Radiobox|Switch)$/;
 const WIDGET_PART = /^Widget\.?(Header|Content|Footer)$/;
 const ATOM_CONTENT_SLOTS = ['contentLeft', 'contentRight', 'contentBefore', 'contentAfter'];
@@ -392,7 +392,10 @@ function makeTables(lib) {
     if (totals.length) { tableConfig.summaryRows = { ...tableConfig.summaryRows, showDefault: true }; } else { delete tableConfig.summaryRows; }
     /* Так же переключаются высота строк и колонка с чекбоксами */
     if (grid && typeof grid.rowSize === 'string' && tableConfig.rowSize) { tableConfig.rowSize = { ...tableConfig.rowSize, default: grid.rowSize }; }
-    if (grid && !grid.columns.some((c) => c.key === 'checkbox-row')) { delete tableConfig.selecting; }
+    if (grid && tableConfig.selecting) {
+      if (grid.columns.some((c) => c.key === 'checkbox-row')) { tableConfig.selecting.showDefault = true; }
+      else { delete tableConfig.selecting; }
+    }
     const limit = MAX_ROWS - totals.length;
     let visible = [];
     const levels = new Map();
@@ -673,7 +676,7 @@ async function captureForPixso(root: HTMLElement, options: { title?: string; pro
       if (input) {
         if (!texts.placeholder && input.getAttribute('placeholder')) { texts.placeholder = input.getAttribute('placeholder'); }
         /* Пароль в файл не попадает, длина тоже */
-        if (input.value) { b.props.value = SECRET.test(input.type + ' ' + input.autocomplete) ? '••••••••' : String(input.value).slice(0, 200); }
+        if (input.value) { b.props.value = isPasswordField(input) ? '••••••••' : String(input.value).slice(0, 200); }
       }
       /* Поле кнопкой (target="button-like"): выбранное написано на самой кнопке */
       if (!input) { const t = ownText(el); if (t && t !== texts.label && t !== texts.placeholder) { b.props.value = t; } }
