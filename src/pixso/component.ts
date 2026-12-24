@@ -123,11 +123,12 @@ export function itemsBlock(screen: Screen, el: Element, n: string, p: BlockProps
     const text = [own.label, own.text].find((x) => typeof x === 'string') ?? (screen.ownText(part) || short(anyText(part)));
     const item: Exclude<BlockItem, string> = { text };
     if (itemActive(screen, el, part)) { item.active = true; }
+    if (typeof own.view === 'string') { item.view = own.view; }
     const counter = screen.nearest(part).find((x) => screen.name(x) === 'Counter');
     if (counter) {
       const { view, count } = screen.props(counter);
       item.counter = { view: view || 'default', count: count !== undefined ? count : numberOn(counter) };
-    } else if (/^\d+$/.test(String(own.contentRight))) { item.counter = { view: 'default', count: Number(own.contentRight) }; }
+    } else if (['string', 'number'].includes(typeof own.contentRight) && !iconName(own.contentRight)) { item.textRight = String(own.contentRight); }
     const icon = iconName(own.contentLeft);
     if (icon) { item.icon = icon; }
     return item;

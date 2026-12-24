@@ -12,6 +12,8 @@ const SKIP_CONFIG = new Set(['containerStyle', 'containerCss', 'containerId', 'c
 
 /** Что получает холст внутри TableCanvas */
 type Grid = { rows: unknown[]; columns: Props[]; bottomSummaryRows?: unknown[]; rowSize?: unknown };
+type Context = ReturnType<typeof drawnContext>;
+type Option = { value?: unknown; text?: unknown; label?: unknown };
 type VisibleRow = { row: unknown; level: number };
 type GroupRow = { groupByKey: unknown; childRows: unknown[]; groupParents?: unknown; groupLabel?: unknown; groupKey?: unknown };
 
@@ -50,6 +52,12 @@ function readConfig(config: Props): TableConfig {
       out[k] = collapsing;
     } else if (x !== undefined) { out[k] = x; }
   });
+  /* Кнопки панели массовых действий: подпись и вид, обработчики не нужны */
+  const { buttons } = objectOr(objectOr(config.controlBlock).massActionPanel);
+  const panel = objectOr(out.controlBlock).massActionPanel;
+  if (Array.isArray(buttons) && isObject(panel)) {
+    panel.buttons = buttons.filter((x) => isObject(x) && x.text).map((x) => ({ text: short(x.text), ...(typeof x.view === 'string' ? { view: x.view } : {}) }));
+  }
   return out;
 }
 
@@ -79,6 +87,45 @@ function applyCurrentState(tableConfig: TableConfig, grid: Grid | null, hasTotal
   if (typeof grid.rowSize === 'string' && tableConfig.rowSize) { tableConfig.rowSize = { ...tableConfig.rowSize, default: grid.rowSize }; }
   if (tableConfig.selecting) {
     if (grid.columns.some((c) => c.key === 'checkbox-row')) { tableConfig.selecting.showDefault = true; } else { delete tableConfig.selecting; }
+  }
+}
+
+/* Подпись значения фильтра: у списка с готовыми вариантами она в настройке столбца */
+function filterLabels(value: unknown, column: Props | undefined) {
+  const { selectOptions } = objectOr(objectOr(column).filtering);
+  const { options } = objectOr(selectOptions);
+  const known = new Map((Array.isArray(options) ? options.filter(isObject) : []).map((x: Option) => [x.value, x.text ?? x.label ?? x.value]));
+  return (Array.isArray(value) ? value : [value]).map((v) => short(known.get(v) ?? (isObject(v) ? Object.values(v).filter((x) => typeof x !== 'object').join(' - ') : v)));
+}
+
+/* Выбранные строки, применённые фильтры, сортировка и закрепление. Сама настройка говорит только,
+   что таблица так умеет, а на экране этого может не быть */
+function addCurrentMarks(tableConfig: TableConfig, config: Props, columns: Props[], grid: Grid | null, { ctxs }: Context, visible: VisibleRow[]) {
+  const { headerCtx, selectingRowCtx } = objectOr(ctxs);
+  const { filters, clearedFiltersValue, sortState } = objectOr(headerCtx);
+  const { selectedRows, rowKeyGetter } = objectOr(selectingRowCtx);
+
+  if (tableConfig.selecting && selectedRows instanceof Set && selectedRows.size && typeof rowKeyGetter === 'function') {
+    const picked = visible.flatMap(({ row }, i) => (!isGroup(row) && selectedRows.has(rowKeyGetter(row)) ? [i] : []));
+    if (picked.length) { tableConfig.selecting = { ...tableConfig.selecting, selectedRows: picked }; }
+  }
+  if (tableConfig.filtering && isObject(filters)) {
+    const info = objectOr(objectOr(config.filtering).filtersInfo);
+    const empty = objectOr(clearedFiltersValue);
+    const applied = Object.keys(filters)
+      .filter((k) => ![undefined, null, ''].includes(filters[k] as string) && JSON.stringify(filters[k]) !== JSON.stringify(empty[k]) && !(Array.isArray(filters[k]) && !(filters[k] as unknown[]).length))
+      .map((k) => {
+        const column = columns.find((c) => objectOr(c.filtering).keyInFilterState === k);
+        return { key: String(column?.key ?? k), label: short(objectOr(info[k]).label ?? column?.name ?? k), values: filterLabels(filters[k], column) };
+      });
+    if (applied.length) { tableConfig.filtering = { ...tableConfig.filtering, applied }; }
+  }
+  if (tableConfig.sorting && Array.isArray(sortState) && sortState.length) {
+    tableConfig.sorting = { ...tableConfig.sorting, sorted: sortState.filter(isObject).map((x) => ({ key: String(x.columnKey), direction: String(x.direction) })) };
+  }
+  if (tableConfig.columnsControl && grid) {
+    const own = new Set(columns.map((c) => String(c.key)));
+    tableConfig.columnsControl = { ...tableConfig.columnsControl, pinned: grid.columns.filter((c) => c.frozen === true && own.has(String(c.key))).map((c) => String(c.key)) };
   }
 }
 
@@ -123,15 +170,36 @@ function commonHeight(rowHeight: (row: unknown) => unknown, visible: VisibleRow[
   return Object.keys(count).sort((a, b) => count[b] - count[a])[0];
 }
 
-/* Компонент в ячейке: свойства, одинаковые во всех строках (цвет бейджа по значению не общий) */
-function commonPart(parts: CanvasPart[]): TableColumn['renderCell'] {
-  const [first] = parts;
+/* Компонент в ячейке: свойства, одинаковые во всех строках, и отличия по тексту ячейки. Цвет бейджа зависит
+   от значения, поэтому лежит в byText. Одинаковый текст с разным видом туда не попадает */
+function cellComponent(list: { part: CanvasPart; text: string }[]): TableColumn['renderCell'] {
+  const [{ part: first }] = list;
+  const skip = new Set(['c', 'text', 'padding']);
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const props: Props = {};
   Object.keys(first).forEach((k) => {
-    if (k === 'c' || k === 'text' || k === 'padding') { return; }
-    if (parts.every((p) => p.c === first.c && JSON.stringify(p[k]) === JSON.stringify(first[k]))) { props[k] = first[k]; }
+    if (!skip.has(k) && list.every(({ part }) => part.c === first.c && same(part[k], first[k]))) { props[k] = first[k]; }
   });
-  return { type: 'component', name: first.c, props };
+  const byText: Record<string, Props> = {};
+  const unclear = new Set<string>();
+  list.filter(({ part, text }) => part.c === first.c && text).forEach(({ part, text }) => {
+    const own = Object.fromEntries(Object.entries(part).filter(([k]) => !skip.has(k) && !(k in props)));
+    if (byText[text] && !same(byText[text], own)) { unclear.add(text); }
+    byText[text] = own;
+  });
+  unclear.forEach((text) => { delete byText[text]; });
+  const mixed = list.some(({ part, text }) => part.text !== undefined && String(part.text) !== text);
+  return {
+    type: 'component', name: first.c, props,
+    byText: Object.values(byText).some((x) => Object.keys(x).length) ? byText : {}, ...(mixed ? { mixed } : {}),
+  };
+}
+
+/* Ширина столбца на экране: таблица не даёт столбцу стать уже своей шапки со значками, а пользователь мог
+   его растянуть. Столбцу, который забирает остаток, ширину оставляем как в коде */
+function drawnWidth(column: Props | undefined) {
+  const { width, minWidth, grow } = objectOr(column);
+  return typeof width === 'number' && !grow ? Math.round(Math.max(width, typeof minWidth === 'number' ? minWidth : 0)) : undefined;
 }
 
 /* Только показанные колонки и в том порядке, в котором они стоят */
@@ -201,7 +269,7 @@ export function tableBlock(lib: Library, props: Props, fiber: Fiber, report: (te
       check(cell, name || key, 'ячейка');
       return cell;
     };
-    const drawn: Cell[] = [];
+    const drawn: { cell: Cell; text: string }[] = [];
     visible.forEach(({ row, level }, i) => {
       if (isGroup(row)) {
         const group = drawCell(lib, objectOr(c.rowsGrouping).renderGroupCell, { row, column: c, childRows: row.childRows, colInd: index, rowInd: i, ...context });
@@ -218,19 +286,23 @@ export function tableBlock(lib: Library, props: Props, fiber: Fiber, report: (te
         if (typeof v === 'string' || typeof v === 'number') { text = short(formatted(v, c.contentFormat), MAX_CELL); }
       }
       if (text) { cells[i][key] = text; }
-      drawn.push(cell);
+      drawn.push({ cell, text });
     });
     totals.forEach((row, i) => {
       const text = read(c.renderSummaryCell, row, visible.length + i).text.join(' ');
       if (text) { cells[visible.length + i][key] = text; }
     });
-    const align = drawn.map((x) => x.align).find((x) => x && x !== 'left');
-    const parts = drawn.flatMap((x) => x.parts.slice(0, 1));
+    const align = drawn.map(({ cell }) => cell.align).find((x) => x && x !== 'left');
+    const parts = drawn.flatMap(({ cell, text }) => cell.parts.slice(0, 1).map((part) => ({ part, text })));
     if (align && !column.align) { column.align = align; }
-    if (parts.length) { column.renderCell = commonPart(parts); }
+    if (parts.length) { column.renderCell = cellComponent(parts); }
+    const width = drawnWidth(grid?.columns.find((x) => String(x.key) === key));
+    if (width !== undefined) { column.width = width; }
     return column;
   };
 
+  const flat = (list: unknown): Props[] => (Array.isArray(list) ? list.filter(isObject).flatMap((c) => (Array.isArray(c.children) ? flat(c.children) : [c])) : []);
+  addCurrentMarks(tableConfig, config, flat(props.columnConfig), grid, context, visible);
   let columnConfig = (Array.isArray(props.columnConfig) ? props.columnConfig : []).map(readColumn).filter((c) => c !== null);
   if (grid) {
     columnConfig = shownColumns(columnConfig, grid);

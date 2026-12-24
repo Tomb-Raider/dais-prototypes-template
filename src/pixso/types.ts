@@ -18,6 +18,8 @@ export type BlockItem = string | {
   selected?: string | number | boolean;
   current?: string | number | boolean;
   counter?: { view: PropValue; count: PropValue };
+  /** Текст справа от подписи: contentRight="12" */
+  textRight?: string;
   icon?: string;
   /** Глубина в Tree */
   level?: number;
@@ -84,11 +86,17 @@ export type ComponentBlock = {
 export type Json = string | number | boolean | null | Json[] | JsonObject;
 export type JsonObject = { [key: string]: Json };
 
-/** Настройки TableCanvas без функций и стилей, в текущем состоянии таблицы */
+/** Настройки TableCanvas без функций и стилей, в текущем состоянии таблицы.
+    Что видно на экране прямо сейчас, лежит рядом с настройкой:
+    selecting.selectedRows номера выбранных строк с нуля, filtering.applied применённые фильтры
+    { key столбца, label, values }, sorting.sorted { key, direction }, columnsControl.pinned ключи столбцов */
 export type TableConfig = {
   summaryRows?: JsonObject;
   rowSize?: JsonObject;
   selecting?: JsonObject;
+  filtering?: JsonObject;
+  sorting?: JsonObject;
+  columnsControl?: JsonObject;
   rowHeight?: Json;
   [setting: string]: Json | undefined;
 };
@@ -98,8 +106,10 @@ export type TableColumn = {
   name?: string;
   align?: Json;
   children?: TableColumn[];
-  /** Компонент в ячейках: свойства, общие для всех строк */
-  renderCell?: { type: 'component'; name: string; props: Record<string, unknown> };
+  /** Компонент в ячейках: в props общее для всех строк, в byText отличия по тексту ячейки (цвет статуса),
+      пустой, если вид у всех один.
+      mixed: рядом с компонентом в ячейке есть другой текст */
+  renderCell?: { type: 'component'; name: string; props: Record<string, unknown>; byText?: Record<string, Record<string, unknown>>; mixed?: true };
   [setting: string]: unknown;
 };
 

@@ -15,6 +15,7 @@
  *   table.ts        настройки, столбцы и строки TableCanvas
  *   table-cells.ts  тексты и компоненты в ячейках
  *   windows.ts      окна поверх экрана
+ *   wide.ts         съёмка на ширине 1920 из узкого окна
  */
 
 import { convert } from './convert';
